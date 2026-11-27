@@ -168,9 +168,9 @@ void Physics::ResolveCarBall(float dt){
  RLVector3 cv=Vel(m_car.position,m_car.previousPosition,dt),bv=Vel(m_ball.position,m_ball.previousPosition,dt);
  float closing=Dot(Sub(bv,cv),n);m_ball.position=Add(m_ball.position,Mul(n,BALL_RADIUS-len+.02f));
  RLVector3 carArm=Add(Add(Mul(m_car.right,qx+HITBOX_OFFSET_FORWARD),Mul(m_car.up,qy+HITBOX_OFFSET_UP)),Mul(m_car.forward,qz));
- float ix=CAR_MASS*(86.6994f*86.6994f+38.6591f*38.6591f)/12.0f;
- float iy=CAR_MASS*(120.507f*120.507f+38.6591f*38.6591f)/12.0f;
- float iz=CAR_MASS*(120.507f*120.507f+86.6994f*86.6994f)/12.0f;
+ float ix=CAR_MASS*(120.507f*120.507f+38.6591f*38.6591f)/12.0f;
+ float iy=CAR_MASS*(120.507f*120.507f+86.6994f*86.6994f)/12.0f;
+ float iz=CAR_MASS*(86.6994f*86.6994f+38.6591f*38.6591f)/12.0f;
  if(closing<0){
   RLVector3 nTorque=Cross(carArm,n);
   RLVector3 nAng=Add(Add(Mul(m_car.right,Dot(nTorque,m_car.right)/ix),Mul(m_car.up,Dot(nTorque,m_car.up)/iy)),Mul(m_car.forward,Dot(nTorque,m_car.forward)/iz));
