@@ -98,7 +98,16 @@ void Physics::ResolveCarBall(float dt){
   RLVector3 ballArm=Mul(n,-BALL_RADIUS);
   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,impulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
   RLVector3 tangent=Sub(Sub(bv,cv),Mul(n,Dot(Sub(bv,cv),n)));
-  float tl=Len(tangent);if(tl>.001f){RLVector3 tn=Mul(tangent,1/tl);float jt=Clamp(-tl/(1/CAR_MASS+1/BALL_MASS),-j*.35f,j*.35f);cv=Sub(cv,Mul(tn,jt/CAR_MASS));bv=Add(bv,Mul(tn,jt/BALL_MASS));}
+  float tl=Len(tangent);if(tl>.001f){
+   RLVector3 tn=Mul(tangent,1/tl);float jt=Clamp(-tl/(1/CAR_MASS+1/BALL_MASS),-j*.35f,j*.35f);
+   RLVector3 frictionImpulse=Mul(tn,jt);
+   cv=Sub(cv,Mul(frictionImpulse,1/CAR_MASS));bv=Add(bv,Mul(frictionImpulse,1/BALL_MASS));
+   RLVector3 carFrictionTorque=Cross(carArm,Mul(frictionImpulse,-1.0f));
+   m_car.angularVelocity.x+=Dot(carFrictionTorque,m_car.right)/ix;
+   m_car.angularVelocity.y+=Dot(carFrictionTorque,m_car.up)/iy;
+   m_car.angularVelocity.z+=Dot(carFrictionTorque,m_car.forward)/iz;
+   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,frictionImpulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
+  }
  }
  SetVel(m_car.position,m_car.previousPosition,cv,dt);SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
 }
