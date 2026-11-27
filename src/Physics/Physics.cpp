@@ -46,7 +46,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   RLVector3 a(0,-GRAVITY,0);
   if(i.boost&&c.boostAmount>0){a=Add(a,Mul(c.forward,BOOST_AIR));c.boostAmount=Clamp(c.boostAmount-BOOST_USE*dt,0,1);}
   if(c.isJumping){
-   if(c.jumpHoldTime<.025f||(i.jump&&c.jumpHoldTime<.20f)){a=Add(a,Mul(c.up,JUMP_FORCE/CAR_MASS));c.jumpHoldTime+=dt;}
+   if(c.jumpHoldTime<.025f||(i.jump&&c.jumpHoldTime<.20f)){float jumpScale=c.jumpHoldTime<.025f?.62f:1.0f;a=Add(a,Mul(c.up,(JUMP_FORCE/CAR_MASS)*jumpScale));c.jumpHoldTime+=dt;}
    else c.isJumping=false;
   }
   a=Add(a,Mul(c.forward,i.throttle*(12000.0f/CAR_MASS)));
