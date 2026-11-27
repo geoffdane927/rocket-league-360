@@ -30,7 +30,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   RLVector3 gravity(0,-GRAVITY,0);gravity=Sub(gravity,Mul(c.contactNormal,Dot(gravity,c.contactNormal)));a=Add(a,gravity);
   a=Sub(a,Mul(c.contactNormal,Dot(a,c.contactNormal)));
   if(i.throttle==0){float drag=Clamp((i.handbrake?1:.15f)*dt,0,1);v=Sub(v,Mul(c.forward,Dot(v,c.forward)*drag));}
-  v=Add(v,Mul(a,dt));SetVel(c.position,c.previousPosition,v,dt);
+  SetVel(c.position,c.previousPosition,v,dt);
   RLVector3 next=Add(c.position,Add(Sub(c.position,c.previousPosition),Mul(a,dt*dt)));c.previousPosition=c.position;c.position=next;
   v=Vel(c.position,c.previousPosition,dt);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
   c.wallContactTime+=dt;c.airTimeSinceJump=0;
@@ -64,7 +64,7 @@ void Physics::ResolveArena(float dt){
  support=Support(c,RLVector3(0,0,1));d=FIELD_Z-c.position.z-support;if(d>=-8&&d<best){best=d;n=RLVector3(0,0,-1);plane=FIELD_Z-support;surface=5;}
  d=FIELD_Z+c.position.z-support;if(d>=-8&&d<best){best=d;n=RLVector3(0,0,1);plane=-FIELD_Z+support;surface=6;}
  bool goal=Abs(c.position.x)<GOAL_W-HW&&c.position.y<GOAL_H-HH;if((surface==5||surface==6)&&goal)best=1e9f;
- if(best<45&&best>-8&&Dot(c.up,n)>-.2f){c.position=Add(c.position,Mul(n,best));AlignUp(c,n,dt);c.contactNormal=n;c.grounded=true;c.wallDriving=surface!=1;c.wallContactTime+=dt;float vn=Dot(cv,n);if(vn<0)cv=Sub(cv,Mul(n,vn));if(surface!=1)cv=Sub(cv,Mul(n,Clamp(1.5f*dt,0,.08f)));SetVel(c.position,c.previousPosition,cv,dt);}
+ if(best<45&&best>-8&&Dot(c.up,n)>-.2f&&Dot(cv,n)<150.0f){c.position=Sub(c.position,Mul(n,best));AlignUp(c,n,dt);c.contactNormal=n;c.grounded=true;c.wallDriving=surface!=1;c.wallContactTime+=dt;float vn=Dot(cv,n);if(vn<0)cv=Sub(cv,Mul(n,vn));if(surface!=1)cv=Sub(cv,Mul(n,Clamp(1.5f*dt,0,.08f)));SetVel(c.position,c.previousPosition,cv,dt);}
  else{c.grounded=false;c.wallDriving=false;c.contactNormal=RLVector3(0,0,0);}
  RLVector3 bv=Vel(m_ball.position,m_ball.previousPosition,dt);float bx=FIELD_X-BALL_RADIUS;
  if(m_ball.position.x < -bx||m_ball.position.x>bx){m_ball.position.x=Clamp(m_ball.position.x,-bx,bx);bv.x=-bv.x*BALL_RESTITUTION;}
