@@ -76,7 +76,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   Limit(c.angularVelocity,5.5f);
   RotateCar(c,c.right,c.angularVelocity.x*dt);RotateCar(c,c.up,c.angularVelocity.y*dt);RotateCar(c,c.forward,c.angularVelocity.z*dt);
   RLVector3 next=Add(c.position,Add(Sub(c.position,c.previousPosition),Mul(a,dt*dt)));c.previousPosition=c.position;c.position=next;
-  v=Vel(c.position,c.previousPosition,dt);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
+  v=Vel(c.position,c.previousPosition,dt);if(c.isFlipping&&c.flipTime>=.15f&&(v.y<0||c.flipTime<.21f))v.y*=(float)pow(.65f,dt*120.0f);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
   if(edge&&c.hasJumped&&c.airTimeSinceJump<1.25f&&!c.hasDoubleJumped&&!c.hasFlipped){
    float mag=Abs(i.pitch)+Abs(i.yaw)+Abs(i.roll);
    if(mag<.5f){v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(c.up,JUMP_IMPULSE/CAR_MASS));SetVel(c.position,c.previousPosition,v,dt);c.hasDoubleJumped=true;}
