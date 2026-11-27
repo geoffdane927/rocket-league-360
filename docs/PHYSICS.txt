@@ -1,0 +1,107 @@
+ROCKET LEAGUE 360 — PHYSICS REFERENCE
+======================================
+
+Status: REFERENCE TARGETS, NOT YET IMPLEMENTED OR VERIFIED IN THIS DEMake.
+The values below are extracted/reported Rocket League values and common
+community reference values. The original game's full simulation also depends
+on curves, collision code, contact solving, damping, and timing. Matching this
+file alone will NOT produce bit-exact Rocket League physics.
+
+UNITS
+-----
+Rocket League / Unreal units are centimetres (1 uu = 1 cm).
+Velocities are uu/s. Gravity is uu/s^2.
+Mass values are game-specific relative values, not kilograms.
+Some force/impulse values are engine-specific scales; do not treat them as SI.
+
+WORLD
+-----
+Gravity (normal)                 650 uu/s^2 downward
+Supersonic threshold             2,200 uu/s
+Match clock                      300 seconds
+Warmup                           3 seconds
+
+BALL
+----
+Mass                             30 (game mass units)
+Collision radius                 91.25 uu (common physics reference)
+Visual radius                    95 uu (source database visual value)
+Maximum linear speed             6,000 uu/s
+Maximum angular speed            6 rad/s
+Resting height                   about 93.15 uu
+Restitution                      about 0.60 (community reference)
+Drag coefficient                 about 0.03056 (community estimate)
+Car-contact friction              2 (source configuration value)
+
+CAR — SHARED BODY VALUES
+------------------------
+Mass                             180 (game mass units)
+Maximum linear speed             2,300 uu/s
+Maximum angular speed            5.5 rad/s
+Throttle force                   12,000 (source configuration value)
+
+BOOST
+-----
+Maximum boost                     1.0 (source config uses normalized 0..1)
+Starting boost                    0.333
+Consumption rate                  0.333 per second
+Boost force                       178,500 (source configuration scale)
+Minimum boost activation time     0.1 seconds
+
+JUMP
+----
+Jump impulse                      52,500 (source configuration scale)
+Jump force                        262,500 (source configuration scale)
+Jump force duration               0.2 seconds
+Minimum jump duration             0.025 seconds
+Double-jump impulse scale          1.0
+
+DODGE / FLIP
+------------
+Forward dodge impulse             90,000 (source configuration scale)
+Side dodge impulse                90,000 (source configuration scale)
+Backward dodge impulse            96,000 (source configuration scale)
+Forward dodge torque              224 (source configuration scale)
+Side dodge torque                 260 (source configuration scale)
+Dodge torque duration             0.65 seconds
+Dodge input threshold             0.5
+
+AIR CONTROL
+-----------
+Air pitch torque                  130 (source configuration scale)
+Air yaw torque                    95 (source configuration scale)
+Air roll torque                   400 (source configuration scale)
+Air damping                       30 / 20 / 50 (pitch / yaw / roll)
+Air control sensitivity           1.0
+
+IMPLEMENTATION NOTES
+--------------------
+* Use a fixed simulation timestep (start with 1/120 s) and render independently.
+* Clamp car and ball speeds to their configured maxima after integration.
+* Apply gravity to airborne cars and the ball; ground contact cancels downward
+  motion through the collision solver.
+* Boost is a force/acceleration mechanic in the simulation, not an instant
+  velocity assignment. Calibrate against measured acceleration.
+* Jump has a sustained-force window in addition to its initial impulse.
+* Dodge requires directional input and a time-limited torque/impulse response.
+* The six car hitbox presets differ. Do not assume every body uses the Octane box.
+* Ball drag, restitution, friction, and car-contact push curves need dedicated
+  implementation and calibration; the listed constants are not a full solver.
+
+SOURCES
+-------
+Rocket League Source Database (configuration values extracted from game files):
+https://rl.source.gs/physics/
+
+RLGym common values (gravity, masses, speed caps, hitbox IDs):
+https://github.com/RLGym/rlgym/blob/main/rlgym/rocket_league/common_values.py
+
+RLBot useful game values (units, ball and car reference values):
+https://wiki.rlbot.org/v5/botmaking/useful-game-values/
+
+RocketSim constants (independent implementation reference):
+https://github.com/ZealanL/RocketSim/blob/main/src/RLConst.h
+
+Important: source databases may report a visual ball radius of 95 while
+physics-oriented references use a collision radius around 91.25. Keep visual
+mesh size and collision shape separate.
