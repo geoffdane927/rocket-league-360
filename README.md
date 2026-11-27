@@ -8,7 +8,8 @@ The first code drop contains:
 - A native Direct3D 9 graphics wrapper (`src/Graphics/`).
 - A 720p/60 Hz device setup with depth buffering and vsync.
 - A basic 3D primitive renderer (colored floor and cubes).
-- A temporary pitch/goal/car/ball placeholder scene in `src/main.cpp`.
+- An Octane-sized rectangular-prism car (118.01 x 84.20 x 36.16 uu) with a chase camera.
+- A third-person chase-camera test scene in `src/main.cpp`, positioned behind and above the car.
 - A physics reference document in `docs/PHYSICS.txt`.
 
 The renderer is deliberately small. It currently uses CPU-side primitive vertices and `DrawPrimitiveUP` to keep the first milestone easy to inspect. Once the scene and camera are established, this should move to reusable vertex/index buffers and batched arena/car meshes.
@@ -17,7 +18,7 @@ The renderer is deliberately small. It currently uses CPU-side primitive vertice
 
 - `src/Graphics/Graphics.h` — graphics engine interface.
 - `src/Graphics/Graphics.cpp` — Direct3D device, camera, frame and primitive drawing.
-- `src/main.cpp` — temporary renderer test scene.
+- `src/main.cpp` — chase-camera renderer test scene with an Octane hitbox-sized box.
 - `docs/PHYSICS.txt` — physics reference values, units, caveats and sources.
 
 ## Build notes
