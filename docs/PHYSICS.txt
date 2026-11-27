@@ -26,12 +26,11 @@ IMPLEMENTED
 -----------
 * Fixed-step 120 Hz position Verlet translation.
 * Full 3D forward/right/up car orientation.
-* Speed-dependent steering angle curve; measured throttle acceleration, braking and coasting curves.
+* RocketSim steering and powerslide angle curves, gradual handbrake rise/fall, and measured throttle acceleration, braking and coasting curves.
 * Lateral grip and handbrake grip reduction.
 * Ground/air boost with published consumption rate and minimum 0.1-second activation.
 * Standard Soccar boost-pad positions: 28 small pads (+12 boost, 4-second cooldown) and 6 large pads (full boost, 10-second cooldown); pickups are displayed with active/inactive pad colors.
-* Initial jump impulse and held jump force; second jump and directional dodge
-  are implemented as approximations.
+* Initial jump impulse and held jump force with minimum/maximum hold times; second jump and directional dodge use RocketSim timing, speed-scaled impulse, a timed flip torque phase, pitch lock and vertical-velocity damping (still approximate).
 * Pitch/yaw/roll aerial torque and angular damping using RocketSim's 0.0958738 torque scale and local-axis damping behavior.
 * Held-jump minimum/maximum timing and a separate post-release double-jump window.
 * Off-centre ball impacts use the Octane hitbox offset, approximate box inertia, rotational effective mass, RocketSim car-ball restitution (0.0) and friction (2.0).
@@ -54,11 +53,11 @@ ACCURACY LIMITS
 This is still not bit-exact Rocket League physics. Rocket League/RocketSim use a
 Bullet-derived rigid-body and btVehicleRL solver with four wheel raycasts,
 suspension springs/dampers, separate lateral/longitudinal tire friction,
-wheel-contact-count grounded detection, and a full dodge/flip state machine.
+wheel-contact-count grounded detection, and a complete dodge/flip state machine.
 This project still uses position-Verlet translation and a simplified planar
 arena solver; the wheel suspension, tire solver, curved corner ramps, goal
-collision meshes, full flip torque phases and all contact manifolds are not
-ported. The car-ball solver now includes the correct Octane hitbox offset and
+collision meshes, full flip-cancel behavior, auto-roll and contact manifolds
+are not ported. The car-ball solver now includes the correct Octane hitbox offset and
 an approximate inertia-aware impulse, but is not a full Bullet contact solver.
 The 360 version is therefore a closer-feeling demake, not a one-to-one clone.
 
