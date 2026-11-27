@@ -1,6 +1,57 @@
 #include "Graphics.h"
-#include <math.h>
-struct LitVertex { float x,y,z; D3DCOLOR color; };
+#include <math.h>\n#include <string.h>
+struct LitVertex { float x,y,z,w; D3DCOLOR color; };
+
+static const char* g_vertexShaderSource =
+"struct VS_IN { float4 position : POSITION0; float4 color : COLOR0; };\\n"
+"struct VS_OUT { float4 position : POSITION0; float4 color : COLOR0; };\\n"
+"VS_OUT main(VS_IN input) { VS_OUT output; output.position=input.position; output.color=input.color; return output; }\\n";
+static const char* g_pixelShaderSource =
+"float4 main(float4 color : COLOR0) : COLOR0 { return color; }\\n";
+
+static bool CreateColorShaders(LPDIRECT3DDEVICE9 device,
+    LPDIRECT3DVERTEXSHADER9* vertexShader,
+    LPDIRECT3DPIXELSHADER9* pixelShader,
+    LPDIRECT3DVERTEXDECLARATION9* declaration)
+{
+    ID3DXBuffer* code=0; ID3DXBuffer* errors=0;
+    HRESULT hr=D3DXCompileShader(g_vertexShaderSource,(UINT)strlen(g_vertexShaderSource),
+        0,0,"main","vs_3_0",0,&code,&errors,0);
+    if(errors){errors->Release();errors=0;}
+    if(FAILED(hr)||!code)return false;
+    hr=device->CreateVertexShader((const DWORD*)code->GetBufferPointer(),vertexShader);
+    code->Release();code=0;
+    if(FAILED(hr))return false;
+
+    hr=D3DXCompileShader(g_pixelShaderSource,(UINT)strlen(g_pixelShaderSource),
+        0,0,"main","ps_3_0",0,&code,&errors,0);
+    if(errors){errors->Release();errors=0;}
+    if(FAILED(hr)||!code)return false;
+    hr=device->CreatePixelShader((const DWORD*)code->GetBufferPointer(),pixelShader);
+    code->Release();code=0;
+    if(FAILED(hr))return false;
+
+    static const D3DVERTEXELEMENT9 elements[]={
+        {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+        {0,16,D3DDECLTYPE_D3DCOLOR,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0},
+        D3DDECL_END()
+    };
+    return SUCCEEDED(device->CreateVertexDeclaration(elements,declaration));
+}
+
+static void TransformAndDraw(LPDIRECT3DDEVICE9 device,LitVertex* vertices,
+    UINT vertexCount,const D3DXMATRIX& world,const D3DXMATRIX& view,
+    const D3DXMATRIX& projection)
+{
+    for(UINT i=0;i<vertexCount;++i){
+        D3DXVECTOR4 p(vertices[i].x,vertices[i].y,vertices[i].z,1.0f);
+        D3DXVec4Transform(&p,&p,&world);
+        D3DXVec4Transform(&p,&p,&view);
+        D3DXVec4Transform(&p,&p,&projection);
+        vertices[i].x=p.x;vertices[i].y=p.y;vertices[i].z=p.z;vertices[i].w=p.w;
+    }
+    device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,vertexCount/3,vertices,sizeof(LitVertex));
+}
 #define RL360_FVF (D3DFVF_XYZ|D3DFVF_DIFFUSE)
 static const LitVertex g_cubeVertices[36]={
 {-0.5f,-0.5f,-0.5f,0},{-0.5f,0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{-0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{0.5f,-0.5f,-0.5f,0},
@@ -9,7 +60,7 @@ static const LitVertex g_cubeVertices[36]={
 {0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,-0.5f,0.5f,0},
 {-0.5f,0.5f,-0.5f,0},{-0.5f,0.5f,0.5f,0},{0.5f,0.5f,0.5f,0},{-0.5f,0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,0.5f,-0.5f,0},
 {-0.5f,-0.5f,0.5f,0},{-0.5f,-0.5f,-0.5f,0},{0.5f,-0.5f,-0.5f,0},{-0.5f,-0.5f,0.5f,0},{0.5f,-0.5f,-0.5f,0},{0.5f,-0.5f,0.5f,0}};
-Graphics::Graphics():m_d3d(0),m_device(0),m_sceneOpen(false){D3DXMatrixIdentity(&m_view);D3DXMatrixIdentity(&m_projection);}
+Graphics::Graphics():m_d3d(0),m_device(0),m_vertexShader(0),m_pixelShader(0),m_vertexDeclaration(0),m_sceneOpen(false){D3DXMatrixIdentity(&m_view);D3DXMatrixIdentity(&m_projection);}
 Graphics::~Graphics(){Shutdown();}
 bool Graphics::Initialize()
 {
@@ -17,22 +68,35 @@ bool Graphics::Initialize()
  D3DPRESENT_PARAMETERS pp;ZeroMemory(&pp,sizeof(pp));pp.BackBufferWidth=1280;pp.BackBufferHeight=720;pp.BackBufferFormat=D3DFMT_X8R8G8B8;pp.BackBufferCount=2;pp.MultiSampleType=D3DMULTISAMPLE_NONE;pp.SwapEffect=D3DSWAPEFFECT_DISCARD;pp.hDeviceWindow=0;pp.Windowed=FALSE;pp.EnableAutoDepthStencil=TRUE;pp.AutoDepthStencilFormat=D3DFMT_D24S8;pp.FullScreen_RefreshRateInHz=60;pp.PresentationInterval=D3DPRESENT_INTERVAL_ONE;
  HRESULT hr=m_d3d->CreateDevice(D3DADAPTER_DEFAULT,D3DDEVTYPE_HAL,0,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&m_device);
  if(FAILED(hr)||!m_device){Shutdown();return false;}
- m_device->SetRenderState(D3DRS_LIGHTING,FALSE);m_device->SetRenderState(D3DRS_ZENABLE,D3DZB_TRUE);m_device->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);m_device->SetRenderState(D3DRS_DITHERENABLE,TRUE);m_device->SetFVF(RL360_FVF);
+ m_device->SetRenderState(D3DRS_ZENABLE,D3DZB_TRUE);
+ m_device->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
+ m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);
+ if(!CreateColorShaders(m_device,&m_vertexShader,&m_pixelShader,&m_vertexDeclaration)){Shutdown();return false;}
+ m_device->SetVertexDeclaration(m_vertexDeclaration);
+ m_device->SetVertexShader(m_vertexShader);
+ m_device->SetPixelShader(m_pixelShader);
  SetCamera(D3DXVECTOR3(0,110,-300),D3DXVECTOR3(0,18,0),D3DXVECTOR3(0,1,0),D3DX_PI*0.48f,1,18000);return true;
 }
-void Graphics::Shutdown(){if(m_sceneOpen&&m_device){m_device->EndScene();m_sceneOpen=false;}if(m_device){m_device->Release();m_device=0;}if(m_d3d){m_d3d->Release();m_d3d=0;}}
+void Graphics::Shutdown(){
+ if(m_sceneOpen&&m_device){m_device->EndScene();m_sceneOpen=false;}
+ if(m_vertexDeclaration){m_vertexDeclaration->Release();m_vertexDeclaration=0;}
+ if(m_pixelShader){m_pixelShader->Release();m_pixelShader=0;}
+ if(m_vertexShader){m_vertexShader->Release();m_vertexShader=0;}
+ if(m_device){m_device->Release();m_device=0;}
+ if(m_d3d){m_d3d->Release();m_d3d=0;}
+}
 bool Graphics::IsReady()const{return m_device!=0;}
-void Graphics::SetCamera(const D3DXVECTOR3&e,const D3DXVECTOR3&t,const D3DXVECTOR3&up,float f,float n,float z){D3DXVECTOR3 cameraUp=up;D3DXMatrixLookAtLH(&m_view,&e,&t,&cameraUp);D3DXMatrixPerspectiveFovLH(&m_projection,f,16.0f/9.0f,n,z);if(m_device){m_device->SetTransform(D3DTS_VIEW,&m_view);m_device->SetTransform(D3DTS_PROJECTION,&m_projection);}}
-void Graphics::BeginFrame(D3DCOLOR c){if(!m_device)return;m_device->Clear(0,0,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,c,1,0);if(SUCCEEDED(m_device->BeginScene())){m_sceneOpen=true;m_device->SetTransform(D3DTS_VIEW,&m_view);m_device->SetTransform(D3DTS_PROJECTION,&m_projection);m_device->SetFVF(RL360_FVF);}}
+void Graphics::SetCamera(const D3DXVECTOR3&e,const D3DXVECTOR3&t,const D3DXVECTOR3&up,float f,float n,float z){D3DXVECTOR3 cameraUp=up;D3DXMatrixLookAtLH(&m_view,&e,&t,&cameraUp);D3DXMatrixPerspectiveFovLH(&m_projection,f,16.0f/9.0f,n,z);}
+void Graphics::BeginFrame(D3DCOLOR c){if(!m_device)return;m_device->Clear(0,0,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,c,1,0);if(SUCCEEDED(m_device->BeginScene())){m_sceneOpen=true;m_device->SetVertexDeclaration(m_vertexDeclaration);m_device->SetVertexShader(m_vertexShader);m_device->SetPixelShader(m_pixelShader);}}
 void Graphics::EndFrame(){if(!m_device)return;if(m_sceneOpen){m_device->EndScene();m_sceneOpen=false;}m_device->Present(0,0,0,0);}
-void Graphics::DrawFloor(float w,float d,D3DCOLOR c){if(!m_device||!m_sceneOpen)return;LitVertex v[6]={{-w,0,-d,c},{-w,0,d,c},{w,0,d,c},{-w,0,-d,c},{w,0,d,c},{w,0,-d,c}};D3DXMATRIX world;D3DXMatrixIdentity(&world);m_device->SetTransform(D3DTS_WORLD,&world);m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,2,v,sizeof(LitVertex));}
+void Graphics::DrawFloor(float w,float d,D3DCOLOR c){if(!m_device||!m_sceneOpen)return;LitVertex v[6]={{-w,0,-d,c},{-w,0,d,c},{w,0,d,c},{-w,0,-d,c},{w,0,d,c},{w,0,-d,c}};D3DXMATRIX world;D3DXMatrixIdentity(&world);TransformAndDraw(m_device,v,6,world,m_view,m_projection);}
 void Graphics::DrawCube(float x,float y,float z,float w,float h,float d,D3DCOLOR c){DrawCubeYaw(x,y,z,w,h,d,0,c);}
 void Graphics::DrawCubeYaw(float x,float y,float z,float w,float h,float d,float yaw,D3DCOLOR color)
 {
  if(!m_device||!m_sceneOpen)return;LitVertex v[36];for(int i=0;i<36;++i){v[i]=g_cubeVertices[i];v[i].color=color;}
- D3DXMATRIX s,r,t,world;D3DXMatrixScaling(&s,w,h,d);D3DXMatrixRotationY(&r,yaw);D3DXMatrixTranslation(&t,x,y,z);world=s*r*t;m_device->SetTransform(D3DTS_WORLD,&world);m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,12,v,sizeof(LitVertex));
+ D3DXMATRIX s,r,t,world;D3DXMatrixScaling(&s,w,h,d);D3DXMatrixRotationY(&r,yaw);D3DXMatrixTranslation(&t,x,y,z);world=s*r*t;TransformAndDraw(m_device,v,36,world,m_view,m_projection);
 }
-void Graphics::DrawCubeBasis(float x,float y,float z,float w,float h,float d,const D3DXVECTOR3&r,const D3DXVECTOR3&u,const D3DXVECTOR3&f,D3DCOLOR color){if(!m_device||!m_sceneOpen)return;LitVertex v[36];for(int i=0;i<36;++i){v[i]=g_cubeVertices[i];v[i].color=color;}D3DXMATRIX world;D3DXMatrixIdentity(&world);world._11=r.x*w;world._12=r.y*w;world._13=r.z*w;world._21=u.x*h;world._22=u.y*h;world._23=u.z*h;world._31=f.x*d;world._32=f.y*d;world._33=f.z*d;world._41=x;world._42=y;world._43=z;m_device->SetTransform(D3DTS_WORLD,&world);m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,12,v,sizeof(LitVertex));}
+void Graphics::DrawCubeBasis(float x,float y,float z,float w,float h,float d,const D3DXVECTOR3&r,const D3DXVECTOR3&u,const D3DXVECTOR3&f,D3DCOLOR color){if(!m_device||!m_sceneOpen)return;LitVertex v[36];for(int i=0;i<36;++i){v[i]=g_cubeVertices[i];v[i].color=color;}D3DXMATRIX world;D3DXMatrixIdentity(&world);world._11=r.x*w;world._12=r.y*w;world._13=r.z*w;world._21=u.x*h;world._22=u.y*h;world._23=u.z*h;world._31=f.x*d;world._32=f.y*d;world._33=f.z*d;world._41=x;world._42=y;world._43=z;TransformAndDraw(m_device,v,36,world,m_view,m_projection);}
 void Graphics::DrawSphere(float x,float y,float z,float radius,D3DCOLOR color)
 {
  if(!m_device||!m_sceneOpen)return;const int rings=8,slices=12;LitVertex v[rings*slices*6];int n=0;const float pi=3.14159265358979323846f;
@@ -45,7 +109,7 @@ void Graphics::DrawSphere(float x,float y,float z,float radius,D3DCOLOR color)
    for(int k=0;k<6;++k)v[n++]=tri[k];
   }
  }
- D3DXMATRIX s,t,world;D3DXMatrixScaling(&s,radius,radius,radius);D3DXMatrixTranslation(&t,x,y,z);world=s*t;m_device->SetTransform(D3DTS_WORLD,&world);m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,n/3,v,sizeof(LitVertex));
+ D3DXMATRIX s,t,world;D3DXMatrixScaling(&s,radius,radius,radius);D3DXMatrixTranslation(&t,x,y,z);world=s*t;TransformAndDraw(m_device,v,(UINT)n,world,m_view,m_projection);
 }
 
 static unsigned char FontRow(char ch,int row)
@@ -79,36 +143,34 @@ static unsigned char FontRow(char ch,int row)
 void Graphics::DrawRect(float x,float y,float w,float h,D3DCOLOR color)
 {
  if(!m_device||!m_sceneOpen)return;
- D3DXMATRIX oldView=m_view,oldProjection=m_projection,identity,ortho;
- D3DXMatrixIdentity(&identity);D3DXMatrixOrthoOffCenterLH(&ortho,0,1280,720,0,-1,1);
- m_device->SetTransform(D3DTS_WORLD,&identity);m_device->SetTransform(D3DTS_VIEW,&identity);m_device->SetTransform(D3DTS_PROJECTION,&ortho);m_device->SetRenderState(D3DRS_ZENABLE,FALSE);m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);m_device->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);m_device->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
- LitVertex v[6]={{x,y,0,color},{x+w,y,0,color},{x+w,y+h,0,color},{x,y,0,color},{x+w,y+h,0,color},{x,y+h,0,color}};
- m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,2,v,sizeof(LitVertex));
- m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);m_device->SetRenderState(D3DRS_ZENABLE,TRUE);m_device->SetTransform(D3DTS_VIEW,&oldView);m_device->SetTransform(D3DTS_PROJECTION,&oldProjection);
+ D3DXMATRIX identity,ortho;D3DXMatrixIdentity(&identity);D3DXMatrixOrthoOffCenterLH(&ortho,0,1280,720,0,-1,1);
+ m_device->SetRenderState(D3DRS_ZENABLE,FALSE);m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);m_device->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);m_device->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
+ LitVertex v[6]={{x,y,0,1,color},{x+w,y,0,1,color},{x+w,y+h,0,1,color},{x,y,0,1,color},{x+w,y+h,0,1,color},{x,y+h,0,1,color}};
+ TransformAndDraw(m_device,v,6,identity,identity,ortho);
+ m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);m_device->SetRenderState(D3DRS_ZENABLE,TRUE);
 }
 void Graphics::DrawText(const char* text,int x,int y,int scale,D3DCOLOR color)
 {
  if(!m_device||!m_sceneOpen||!text||scale<1)return;
- D3DXMATRIX oldView=m_view,oldProjection=m_projection,identity,ortho;
- D3DXMatrixIdentity(&identity);D3DXMatrixOrthoOffCenterLH(&ortho,0,1280,720,0,-1,1);
- m_device->SetTransform(D3DTS_WORLD,&identity);m_device->SetTransform(D3DTS_VIEW,&identity);m_device->SetTransform(D3DTS_PROJECTION,&ortho);
+ D3DXMATRIX identity,ortho;D3DXMatrixIdentity(&identity);D3DXMatrixOrthoOffCenterLH(&ortho,0,1280,720,0,-1,1);
+ m_device->SetRenderState(D3DRS_ZENABLE,FALSE);
  for(const char*p=text;*p;++p){
   if(*p!=' '){
    LitVertex v[210];int count=0;
    for(int row=0;row<7;++row){unsigned char bits=FontRow(*p,row);
     for(int col=0;col<5;++col)if(bits&(1<<(4-col))){
      float x0=(float)x+col*scale,y0=(float)y+row*scale,x1=x0+scale-1,y1=y0+scale-1;
+     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count].w=1;v[count++].color=color;
+     v[count].x=x1;v[count].y=y0;v[count].z=0;v[count].w=1;v[count++].color=color;
+     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count].w=1;v[count++].color=color;
      v[count].x=x0;v[count].y=y0;v[count].z=0;v[count++].color=color;
-     v[count].x=x1;v[count].y=y0;v[count].z=0;v[count++].color=color;
      v[count].x=x1;v[count].y=y1;v[count].z=0;v[count++].color=color;
-     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count++].color=color;
-     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count++].color=color;
-     v[count].x=x0;v[count].y=y1;v[count].z=0;v[count++].color=color;
+     v[count].x=x0;v[count].y=y1;v[count].z=0;v[count].w=1;v[count++].color=color;
     }
    }
-   if(count)m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,count/3,v,sizeof(LitVertex));
+   if(count)TransformAndDraw(m_device,v,(UINT)count,identity,identity,ortho);
   }
   x+=6*scale;
  }
- m_device->SetTransform(D3DTS_VIEW,&oldView);m_device->SetTransform(D3DTS_PROJECTION,&oldProjection);
+ m_device->SetRenderState(D3DRS_ZENABLE,TRUE);
 }
