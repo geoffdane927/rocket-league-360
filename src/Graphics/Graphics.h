@@ -20,7 +20,7 @@ public:
     void DrawText(const char* text,int x,int y,int scale,D3DCOLOR color);
     bool IsReady() const;
 private:
-    LPDIRECT3D9 m_d3d; LPDIRECT3DDEVICE9 m_device;
+    LPDIRECT3D9 m_d3d; LPDIRECT3DDEVICE9 m_device;\n    LPDIRECT3DVERTEXSHADER9 m_vertexShader; LPDIRECT3DPIXELSHADER9 m_pixelShader;\n    LPDIRECT3DVERTEXDECLARATION9 m_vertexDeclaration;
     D3DXMATRIX m_view,m_projection; bool m_sceneOpen;
     Graphics(const Graphics&); Graphics& operator=(const Graphics&);
 };
