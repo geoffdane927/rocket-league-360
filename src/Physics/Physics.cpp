@@ -13,21 +13,23 @@ static RLVector3 Rotate(const RLVector3&v,const RLVector3&axis,float a){RLVector
 static void RotateCar(CarBody&c,const RLVector3&axis,float a){c.forward=Norm(Rotate(c.forward,axis,a));c.up=Norm(Rotate(c.up,axis,a));c.right=Norm(Cross(c.up,c.forward));c.up=Norm(Cross(c.forward,c.right));}
 static void AlignUp(CarBody&c,const RLVector3&normal,float dt){float d=Clamp(Dot(c.up,normal),-1,1),a=(float)acos(d);if(a>.0001f){RLVector3 axis=Cross(c.up,normal);if(Len(axis)<.001f)axis=c.right;RotateCar(c,axis,Clamp(a,0,5*dt));}}
 static float Support(const CarBody&c,const RLVector3&direction){return Abs(Dot(c.right,direction))*HW+Abs(Dot(c.up,direction))*HH+Abs(Dot(c.forward,direction))*HL+Dot(Add(Mul(c.forward,HITBOX_OFFSET_FORWARD),Mul(c.up,HITBOX_OFFSET_UP)),direction);}
-CarBody::CarBody():boostAmount(.333f),boostTime(0),jumpHoldTime(0),airTimeSinceJump(0),wallContactTime(0),flipTime(0),flipPitch(0),flipRoll(0),grounded(true),jumpWasDown(false),isJumping(false),isBoosting(false),isFlipping(false),hasJumped(false),hasDoubleJumped(false),hasFlipped(false),wallDriving(false){position=RLVector3(0,17.0f,-900);previousPosition=position;forward=RLVector3(0,0,1);right=RLVector3(1,0,0);up=RLVector3(0,1,0);angularVelocity=RLVector3(0,0,0);contactNormal=up;}
+CarBody::CarBody():boostAmount(.333f),boostTime(0),jumpHoldTime(0),airTimeSinceJump(0),wallContactTime(0),flipTime(0),flipPitch(0),flipRoll(0),handbrakeAmount(0),grounded(true),jumpWasDown(false),isJumping(false),isBoosting(false),isFlipping(false),hasJumped(false),hasDoubleJumped(false),hasFlipped(false),wallDriving(false){position=RLVector3(0,17.0f,-900);previousPosition=position;forward=RLVector3(0,0,1);right=RLVector3(1,0,0);up=RLVector3(0,1,0);angularVelocity=RLVector3(0,0,0);contactNormal=up;}
 BallBody::BallBody(){position=RLVector3(0,93.15f,0);previousPosition=position;angularVelocity=RLVector3(0,0,0);}
 Physics::Physics():m_goalCount(0),m_goalPause(0){Reset();} void Physics::Reset(){m_goalCount=0;m_goalPause=0;ResetPositions();} void Physics::ResetPositions(){m_car=CarBody();m_ball=BallBody();for(int i=0;i<34;++i)m_boostPadCooldown[i]=0;} const CarBody&Physics::GetCar()const{return m_car;} const BallBody&Physics::GetBall()const{return m_ball;} int Physics::GetGoalCount()const{return m_goalCount;} float Physics::GetGoalPause()const{return m_goalPause;} bool Physics::IsBoostPadActive(int index)const{return index>=0&&index<34&&m_boostPadCooldown[index]<=0;} bool Physics::CheckGoal()const{const RLVector3&p=m_ball.position;bool mouth=Abs(p.x)<GOAL_W-BALL_RADIUS&&p.y>BALL_RADIUS&&p.y<GOAL_H-BALL_RADIUS;return mouth&&(p.z>FIELD_Z+BALL_RADIUS||p.z< -FIELD_Z-BALL_RADIUS);}
 void Physics::Step(float dt,const CarInput&i){if(dt<=0||dt>.05f)return;if(m_goalPause>0){m_goalPause-=dt;if(m_goalPause<=0)ResetPositions();return;}IntegrateCar(dt,i);IntegrateBall(dt);if(CheckGoal()){++m_goalCount;m_goalPause=1.50f;return;}ResolveArena(dt);ResolveCarBall(dt);UpdateBoostPads(dt);}
 void Physics::IntegrateCar(float dt,const CarInput&i){
  CarBody&c=m_car;RLVector3 v=Vel(c.position,c.previousPosition,dt);float fs=Dot(v,c.forward);bool edge=i.jump&&!c.jumpWasDown;
+ if(i.handbrake)c.handbrakeAmount=Clamp(c.handbrakeAmount+5.0f*dt,0,1);else c.handbrakeAmount=Clamp(c.handbrakeAmount-2.0f*dt,0,1);
  if(c.grounded){
-  if(!i.jump){c.isJumping=false;c.hasJumped=false;c.hasDoubleJumped=false;c.hasFlipped=false;c.isFlipping=false;c.flipTime=0;c.jumpHoldTime=0;c.airTimeSinceJump=0;}
+  c.hasDoubleJumped=false;c.hasFlipped=false;c.isFlipping=false;c.flipTime=0;
+  if(!i.jump){c.isJumping=false;c.hasJumped=false;c.jumpHoldTime=0;c.airTimeSinceJump=0;}
   static const float sx[6]={0,500,1000,1500,1750,3000},sy[6]={.53356f,.31930f,.18203f,.10570f,.08507f,.03454f};
   static const float psx[2]={0,2500},psy[2]={.39235f,.12610f};
-  float angle=Curve(Abs(fs),sx,sy,6);
-  if(i.handbrake)angle=Curve(Abs(fs),psx,psy,2);
+  float angle=Curve(Abs(fs),sx,sy,6),slideAngle=Curve(Abs(fs),psx,psy,2);
+  angle=Lerp(angle,slideAngle,c.handbrakeAmount);
   float yawRate=Abs(fs)>1?(float)tan(angle)*fs/80*i.steer:0;RotateCar(c,c.up,yawRate*dt);
   fs=Dot(v,c.forward);float side=Dot(v,c.right);
-  float lateralRetention=i.handbrake?.98f:.82f;
+  float lateralRetention=Lerp(.82f,.98f,c.handbrakeAmount);
   v=Sub(v,Mul(c.right,side*(1-(float)pow(lateralRetention,dt*120))));
   static const float dx[3]={0,1400,1410},dy[3]={1,.1f,0};float drive=Curve(Abs(fs),dx,dy,3);
   float accel=0;
