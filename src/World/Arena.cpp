@@ -1,7 +1,7 @@
 #include "Arena.h"
 static const float HW=4096.0f, HL=5120.0f, WH=2048.0f, WT=90.0f;
 static const float GHW=893.0f, GH=642.0f, GD=880.0f;
-void Arena::Draw(Graphics&g) const
+void Arena::Draw(Graphics&g,const Physics&physics) const
 {
     const D3DCOLOR turf=D3DCOLOR_XRGB(30,105,63);
     const D3DCOLOR wall=D3DCOLOR_XRGB(38,55,78);
@@ -18,6 +18,22 @@ void Arena::Draw(Graphics&g) const
     g.DrawCube(HW-8,2,0,16,2,HL*2,line);
     g.DrawCube(-HW,2,-HL+8,HW*2,2,16,line);
     g.DrawCube(-HW,2,HL-8,HW*2,2,16,line);
+
+
+    // Soccar boost-pad positions from RocketSim's standard arena layout.
+    static const float pads[34][2]={
+      {0,-4240},{-1792,-4184},{1792,-4184},{-940,-3308},{940,-3308},{0,-2816},
+      {-3584,-2484},{3584,-2484},{-1788,-2300},{1788,-2300},{-2048,-1036},{0,-1024},{2048,-1036},
+      {-1024,0},{1024,0},{-2048,1036},{0,1024},{2048,1036},{-1788,2300},{1788,2300},
+      {-3584,2484},{3584,2484},{0,2816},{-940,3308},{940,3308},{-1792,4184},{1792,4184},{0,4240},
+      {-3584,0},{3584,0},{-3072,4096},{3072,4096},{-3072,-4096},{3072,-4096}
+    };
+    for(int i=0;i<34;++i){
+        bool big=i>=28;
+        D3DCOLOR padColor=physics.IsBoostPadActive(i)?D3DCOLOR_XRGB(255,185,35):D3DCOLOR_XRGB(75,78,72);
+        float size=big?116.0f:76.0f;
+        g.DrawCube(pads[i][0],5.0f,pads[i][1],size,10.0f,size,padColor);
+    }
 
     // Side walls and their top trim.
     g.DrawCube(-HW-WT*0.5f,WH*0.5f,0,WT,WH,HL*2,wall);
