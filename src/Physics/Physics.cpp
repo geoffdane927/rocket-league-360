@@ -32,10 +32,10 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   float lateralRetention=Lerp(.82f,.98f,c.handbrakeAmount);
   v=Sub(v,Mul(c.right,side*(1-(float)pow(lateralRetention,dt*120))));
   static const float dx[3]={0,1400,1410},dy[3]={1,.1f,0};float drive=Curve(Abs(fs),dx,dy,3);
-  float accel=0;
-  if(Abs(i.throttle)<.02f){float amount=Clamp(COAST_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:(fs<0?amount/dt:0);}
-  else if(fs*i.throttle<0&&Abs(fs)>100){float amount=Clamp(BRAKE_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:amount/dt;}
-  else accel=1600.0f*drive*i.throttle;
+  float throttle=(i.boost&&c.boostAmount>0)?1.0f:i.throttle;float accel=0;
+  if(Abs(throttle)<.02f){float amount=Clamp(COAST_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:(fs<0?amount/dt:0);}
+  else if(fs*throttle<0&&Abs(fs)>100){float amount=Clamp(BRAKE_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:amount/dt;}
+  else accel=1600.0f*drive*throttle;
   RLVector3 a=Mul(c.forward,accel);
   if(UpdateBoost(c,i,dt))a=Add(a,Mul(c.forward,BOOST_GROUND));
   RLVector3 gravity(0,-GRAVITY,0);gravity=Sub(gravity,Mul(c.contactNormal,Dot(gravity,c.contactNormal)));a=Add(a,gravity);
