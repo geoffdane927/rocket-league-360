@@ -34,7 +34,9 @@ IMPLEMENTED
 * Pitch/yaw/roll aerial torque and angular damping.
 * Oriented-box support contact against floor, ceiling, side walls and end walls.
 * Surface-aligned car orientation and gravity projected along contacted walls.
-* Ball gravity, drag, bounce and oriented-box car contact.
+* Ball gravity, drag, bounce and oriented-box car contact, with off-centre impact angular impulse and tangential friction.
+* Goal-volume detection: a fully-entered ball scores, followed by a 1.5-second pause and automatic practice reset. Goal count persists between attempts.
+* Ground input separates coasting, braking against current travel direction, and reverse acceleration.
 
 CONTROLS
 --------
