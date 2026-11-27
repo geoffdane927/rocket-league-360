@@ -29,10 +29,29 @@ static void DrawWorld(Graphics&g,Arena&arena,const Physics&physics,ScreenState s
  if(screen==SCREEN_MENU||screen==SCREEN_CONTROLS){
   eye=D3DXVECTOR3(0,1450,-9400);target=D3DXVECTOR3(0,350,0);u=D3DXVECTOR3(0,1,0);
  }else{
+  // Camera orientation is world-upright: car roll and wall-riding do not roll the view.
+  const D3DXVECTOR3 worldUp(0,1,0);
+  D3DXVECTOR3 heading(f.x,0,f.z);
+  if(D3DXVec3LengthSq(&heading)<0.0001f)heading=D3DXVECTOR3(0,0,1);
+  D3DXVec3Normalize(&heading,&heading);
+  D3DXVECTOR3 flatRight(heading.z,0,-heading.x);
   float cy=(float)cos(cameraYaw),sy=(float)sin(cameraYaw);
-  D3DXVECTOR3 camForward(f.x*cy+r.x*sy,f.y*cy+r.y*sy,f.z*cy+r.z*sy);
-  eye=D3DXVECTOR3(c.position.x-camForward.x*330+u.x*(155+cameraPitch*150),c.position.y-camForward.y*330+u.y*(155+cameraPitch*150),c.position.z-camForward.z*330+u.z*(155+cameraPitch*150));
-  if(ballCam)target=V(b.position);else target=D3DXVECTOR3(c.position.x+camForward.x*150+u.x*cameraPitch*120,c.position.y+camForward.y*150+u.y*cameraPitch*120,c.position.z+camForward.z*150+u.z*cameraPitch*120);
+  D3DXVECTOR3 camForward(heading.x*cy+flatRight.x*sy,0,heading.z*cy+flatRight.z*sy);
+  D3DXVec3Normalize(&camForward,&camForward);
+  const float cameraHeight=155.0f+cameraPitch*150.0f;
+  // Keep the camera attached to the car's actual center, not a second point behind it.
+  eye=D3DXVECTOR3(c.position.x-camForward.x*330.0f,
+                  c.position.y+cameraHeight,
+                  c.position.z-camForward.z*330.0f);
+  if(ballCam){
+   target=V(b.position);
+   // Aim from the car toward the ball while keeping the camera's roll fixed.
+  }else{
+   target=D3DXVECTOR3(c.position.x+camForward.x*150.0f,
+                      c.position.y+cameraPitch*120.0f,
+                      c.position.z+camForward.z*150.0f);
+  }
+  u=worldUp;
  }
  g.SetCamera(eye,target,u,PI*.48f,1,18000);
  g.BeginFrame(D3DCOLOR_XRGB(105,165,210));arena.Draw(g,physics);
