@@ -34,7 +34,7 @@ static void DrawWorld(Graphics&g,Arena&arena,const Physics&physics,ScreenState s
   if(ballCam)target=V(b.position);else target=D3DXVECTOR3(c.position.x+f.x*150,c.position.y+f.y*150,c.position.z+f.z*150);
  }
  g.SetCamera(eye,target,u,PI*.48f,1,18000);
- g.BeginFrame(D3DCOLOR_XRGB(105,165,210));arena.Draw(g);
+ g.BeginFrame(D3DCOLOR_XRGB(105,165,210));arena.Draw(g,physics);
  D3DXVECTOR3 hitCenter(c.position.x+f.x*13.8757f+u.x*20.755f,c.position.y+f.y*13.8757f+u.y*20.755f,c.position.z+f.z*13.8757f+u.z*20.755f);
  g.DrawCubeBasis(hitCenter.x,hitCenter.y,hitCenter.z,86.6994f,38.6591f,120.507f,r,u,f,D3DCOLOR_XRGB(35,115,245));
  g.DrawSphere(b.position.x,b.position.y,b.position.z,91.25f,D3DCOLOR_XRGB(238,238,238));
@@ -106,6 +106,11 @@ int main()
    char score[32];sprintf(score,"GOALS: %d",physics.GetGoalCount());
    graphics.DrawRect(18,16,190,48,D3DCOLOR_ARGB(170,5,12,24));
    graphics.DrawText(score,32,28,3,D3DCOLOR_XRGB(255,225,130));
+   char boostText[32];int boostValue=(int)(physics.GetCar().boostAmount*100.0f+0.5f);sprintf(boostText,"BOOST: %d",boostValue);
+   graphics.DrawRect(18,72,190,48,D3DCOLOR_ARGB(170,5,12,24));
+   graphics.DrawText(boostText,32,80,2,D3DCOLOR_XRGB(255,205,80));
+   graphics.DrawRect(32,104,160,8,D3DCOLOR_XRGB(55,62,72));
+   graphics.DrawRect(32,104,160.0f*physics.GetCar().boostAmount,8,D3DCOLOR_XRGB(255,165,35));
    graphics.DrawText("START PAUSE",1040,28,2,D3DCOLOR_XRGB(245,245,245));
    graphics.DrawText(ballCam?"BALL CAM":"CAR CAM",1040,58,2,D3DCOLOR_XRGB(245,245,245));
    if(physics.GetGoalPause()>0){graphics.DrawRect(430,275,420,100,D3DCOLOR_ARGB(220,5,12,24));graphics.DrawText("GOAL!",550,305,6,D3DCOLOR_XRGB(255,195,55));}
