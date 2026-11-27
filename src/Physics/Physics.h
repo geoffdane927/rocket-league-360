@@ -1,46 +1,9 @@
 #ifndef RL360_PHYSICS_H
 #define RL360_PHYSICS_H
 #include <xtl.h>
-
-struct RLVector3
-{
-    float x, y, z;
-    RLVector3() : x(0), y(0), z(0) {}
-    RLVector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
-};
-struct CarInput
-{
-    float throttle;
-    float steer;
-    bool boost, jump, handbrake;
-    CarInput() : throttle(0), steer(0), boost(false), jump(false), handbrake(false) {}
-};
-struct CarBody
-{
-    RLVector3 position, previousPosition;
-    float yaw, boostAmount, jumpHoldTime;
-    bool grounded, jumpWasDown;
-    CarBody();
-};
-struct BallBody
-{
-    RLVector3 position, previousPosition;
-    BallBody();
-};
-class Physics
-{
-public:
-    Physics();
-    void Reset();
-    void Step(float dt, const CarInput& input);
-    const CarBody& GetCar() const;
-    const BallBody& GetBall() const;
-private:
-    CarBody m_car;
-    BallBody m_ball;
-    void IntegrateCar(float dt, const CarInput& input);
-    void IntegrateBall(float dt);
-    void ResolveArena(float dt);
-    void ResolveCarBall(float dt);
-};
+struct RLVector3 { float x,y,z; RLVector3():x(0),y(0),z(0){} RLVector3(float X,float Y,float Z):x(X),y(Y),z(Z){} };
+struct CarInput { float throttle,steer,pitch,yaw,roll; bool boost,jump,handbrake,airRoll; CarInput():throttle(0),steer(0),pitch(0),yaw(0),roll(0),boost(false),jump(false),handbrake(false),airRoll(false){} };
+struct CarBody { RLVector3 position,previousPosition,forward,right,up,angularVelocity,contactNormal; float boostAmount,jumpHoldTime,airTimeSinceJump,wallContactTime; bool grounded,jumpWasDown,hasJumped,hasDoubleJumped,hasFlipped,wallDriving; CarBody(); };
+struct BallBody { RLVector3 position,previousPosition; BallBody(); };
+class Physics { public: Physics(); void Reset(); void Step(float dt,const CarInput& input); const CarBody& GetCar()const; const BallBody& GetBall()const; private: CarBody m_car; BallBody m_ball; void IntegrateCar(float dt,const CarInput& input); void IntegrateBall(float dt); void ResolveArena(float dt); void ResolveCarBall(float dt); };
 #endif
