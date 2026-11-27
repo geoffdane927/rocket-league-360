@@ -125,16 +125,18 @@ void Physics::ResolveCarBall(float dt){
   float rotationalMass=Dot(Cross(nAng,carArm),n);
   float invMass=1/CAR_MASS+1/BALL_MASS+rotationalMass;
   float j=-(1+BALL_RESTITUTION)*closing/invMass;
+  RLVector3 ballArm=Mul(n,-BALL_RADIUS);
+  RLVector3 carOmega=Add(Add(Mul(m_car.right,m_car.angularVelocity.x),Mul(m_car.up,m_car.angularVelocity.y)),Mul(m_car.forward,m_car.angularVelocity.z));
+  RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,ballArm));
+  RLVector3 carSurfaceVelocity=Add(cv,Cross(carOmega,carArm));
+  RLVector3 relativeContactVelocity=Sub(ballSurfaceVelocity,carSurfaceVelocity);
+  RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,Dot(relativeContactVelocity,n)));
   RLVector3 impulse=Mul(n,j);cv=Sub(cv,Mul(impulse,1/CAR_MASS));bv=Add(bv,Mul(impulse,1/BALL_MASS));
   RLVector3 carTorque=Cross(carArm,Mul(impulse,-1.0f));
   m_car.angularVelocity.x+=Dot(carTorque,m_car.right)/ix;
   m_car.angularVelocity.y+=Dot(carTorque,m_car.up)/iy;
   m_car.angularVelocity.z+=Dot(carTorque,m_car.forward)/iz;
-  RLVector3 ballArm=Mul(n,-BALL_RADIUS);
   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,impulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
-  RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,ballArm));
-  RLVector3 relativeContactVelocity=Sub(ballSurfaceVelocity,Add(cv,Cross(Add(Add(Mul(m_car.right,qx+HITBOX_OFFSET_FORWARD),Mul(m_car.up,qy+HITBOX_OFFSET_UP)),Mul(m_car.forward,qz)),RLVector3(m_car.angularVelocity.x,m_car.angularVelocity.y,m_car.angularVelocity.z))));
-  RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,Dot(relativeContactVelocity,n)));
   float tl=Len(tangent);
   if(tl>.001f){
    RLVector3 tn=Mul(tangent,1/tl);float jt=Clamp(-tl/(1/CAR_MASS+1/BALL_MASS),-j*.35f,j*.35f);
