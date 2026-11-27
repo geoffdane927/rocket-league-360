@@ -13,7 +13,8 @@ An Xbox 360 Rocket League demake prototype using a compact Direct3D renderer and
 - Ground throttle now distinguishes coasting, braking and reverse acceleration; off-centre car/ball hits now transfer angular momentum and tangential impulse.
 - Chase camera follows behind and above the car; Y toggles ball cam.
 - Main menu with Practice, Controls and Quit; in-game pause menu supports Resume, Restart Practice and Main Menu.
-- Practice HUD tracks goals; the car and ball reset after each scored goal.
+- Practice HUD tracks goals and boost; the car and ball reset after each scored goal.
+- Standard Soccar small and large boost-pad positions, pickup amounts, and 4/10-second respawn timers; pads visibly darken while recharging.
 - Lightweight 5x7 bitmap-font UI drawn with Direct3D primitives (no font asset dependency).
 - Octane simulation hitbox now uses RocketSim's 120.507 x 86.6994 x 38.6591 uu box and 13.8757 / 20.755 uu forward/up offset.
 
@@ -37,8 +38,8 @@ This source has not yet been compiled against your exact XDK or run on your cons
 - Left stick: ground steering; in air, pitch and yaw.
 - B: boost; A: jump, second jump or dodge.
 - LB: air roll and powerslide; X: powerslide.
-- Y: toggle ball cam; Start: pause.
-- Menus: D-pad up/down, A select, B back.
+- Y: toggle ball cam; right stick: look around; Start: pause.
+- Menus: D-pad or left stick up/down, A select, B back.
 
 ## Physics accuracy
 
