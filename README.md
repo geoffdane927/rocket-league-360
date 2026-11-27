@@ -11,7 +11,11 @@ An Xbox 360 Rocket League demake prototype using a compact Direct3D renderer and
 - Arena map with painted field markings, side/end walls and recessed blue/orange goals.
 - Practice loop: score by sending the ball fully into either goal; the play pauses for 1.5 seconds, then resets the car and ball for another attempt.
 - Ground throttle now distinguishes coasting, braking and reverse acceleration; off-centre car/ball hits now transfer angular momentum and tangential impulse.
-- Chase camera follows behind and above the car.
+- Chase camera follows behind and above the car; Y toggles ball cam.
+- Main menu with Practice, Controls and Quit; in-game pause menu supports Resume, Restart Practice and Main Menu.
+- Practice HUD tracks goals; the car and ball reset after each scored goal.
+- Lightweight 5x7 bitmap-font UI drawn with Direct3D primitives (no font asset dependency).
+- Octane simulation hitbox now uses RocketSim's 120.507 x 86.6994 x 38.6591 uu box and 13.8757 / 20.755 uu forward/up offset.
 
 ## Source layout
 
@@ -27,6 +31,15 @@ Target: Xbox 360 XDK-style C++ project. Include all source files under `src/` in
 
 This source has not yet been compiled against your exact XDK or run on your console. Verify XInput declarations and the Direct3D backend in the target SDK before treating it as a tested build.
 
+## Controls
+
+- RT: throttle; LT: brake/reverse.
+- Left stick: ground steering; in air, pitch and yaw.
+- B: boost; A: jump, second jump or dodge.
+- LB: air roll and powerslide; X: powerslide.
+- Y: toggle ball cam; Start: pause.
+- Menus: D-pad up/down, A select, B back.
+
 ## Physics accuracy
 
-The current simulation is a physically motivated approximation, not bit-exact Rocket League physics. It now has 3D orientation, aerial torque, jumping and planar wall/ceiling contact, but lacks the original four-wheel suspension solver, exact torque scaling, curved arena mesh and full flip state machine. See `docs/PHYSICS.txt`.
+The controls and several simulation details have been brought closer to Rocket League/RocketSim, including the Octane simulation hitbox offset, air-control torque scaling, held-jump timing, and car/ball collision friction and restitution. It is still not one-to-one: the four-wheel Bullet suspension/friction solver and the original curved arena collision mesh are not ported. See `docs/PHYSICS.txt`.
