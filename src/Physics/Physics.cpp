@@ -12,18 +12,20 @@ static RLVector3 Rotate(const RLVector3&v,const RLVector3&axis,float a){RLVector
 static void RotateCar(CarBody&c,const RLVector3&axis,float a){c.forward=Norm(Rotate(c.forward,axis,a));c.up=Norm(Rotate(c.up,axis,a));c.right=Norm(Cross(c.up,c.forward));c.up=Norm(Cross(c.forward,c.right));}
 static void AlignUp(CarBody&c,const RLVector3&normal,float dt){float d=Clamp(Dot(c.up,normal),-1,1),a=(float)acos(d);if(a>.0001f){RLVector3 axis=Cross(c.up,normal);if(Len(axis)<.001f)axis=c.right;RotateCar(c,axis,Clamp(a,0,5*dt));}}
 static float Support(const CarBody&c,const RLVector3&n){return Abs(Dot(c.right,n))*HW+Abs(Dot(c.up,n))*HH+Abs(Dot(c.forward,n))*HL;}
-CarBody::CarBody():boostAmount(.333f),jumpHoldTime(0),airTimeSinceJump(0),wallContactTime(0),grounded(true),jumpWasDown(false),hasJumped(false),hasDoubleJumped(false),hasFlipped(false),wallDriving(false){position=RLVector3(0,HH,-900);previousPosition=position;forward=RLVector3(0,0,1);right=RLVector3(1,0,0);up=RLVector3(0,1,0);angularVelocity=RLVector3(0,0,0);contactNormal=up;}
+CarBody::CarBody():boostAmount(.333f),jumpHoldTime(0),airTimeSinceJump(0),wallContactTime(0),grounded(true),jumpWasDown(false),isJumping(false),hasJumped(false),hasDoubleJumped(false),hasFlipped(false),wallDriving(false){position=RLVector3(0,HH,-900);previousPosition=position;forward=RLVector3(0,0,1);right=RLVector3(1,0,0);up=RLVector3(0,1,0);angularVelocity=RLVector3(0,0,0);contactNormal=up;}
 BallBody::BallBody(){position=RLVector3(0,93.15f,650);previousPosition=position;angularVelocity=RLVector3(0,0,0);}
 Physics::Physics():m_goalCount(0),m_goalPause(0){Reset();} void Physics::Reset(){m_goalCount=0;m_goalPause=0;ResetPositions();} void Physics::ResetPositions(){m_car=CarBody();m_ball=BallBody();} const CarBody&Physics::GetCar()const{return m_car;} const BallBody&Physics::GetBall()const{return m_ball;} int Physics::GetGoalCount()const{return m_goalCount;} float Physics::GetGoalPause()const{return m_goalPause;} bool Physics::CheckGoal()const{const RLVector3&p=m_ball.position;bool mouth=Abs(p.x)<GOAL_W-BALL_RADIUS&&p.y>BALL_RADIUS&&p.y<GOAL_H-BALL_RADIUS;return mouth&&(p.z>FIELD_Z+BALL_RADIUS||p.z< -FIELD_Z-BALL_RADIUS);}
 void Physics::Step(float dt,const CarInput&i){if(dt<=0||dt>.05f)return;if(m_goalPause>0){m_goalPause-=dt;if(m_goalPause<=0)ResetPositions();return;}IntegrateCar(dt,i);IntegrateBall(dt);if(CheckGoal()){++m_goalCount;m_goalPause=1.50f;return;}ResolveArena(dt);ResolveCarBall(dt);}
 void Physics::IntegrateCar(float dt,const CarInput&i){
  CarBody&c=m_car;RLVector3 v=Vel(c.position,c.previousPosition,dt);float fs=Dot(v,c.forward);bool edge=i.jump&&!c.jumpWasDown;
  if(c.grounded){
+  if(!i.jump){c.isJumping=false;c.hasJumped=false;c.hasDoubleJumped=false;c.hasFlipped=false;c.jumpHoldTime=0;c.airTimeSinceJump=0;}
   static const float sx[6]={0,500,1000,1500,1750,3000},sy[6]={35,20,11,6.25f,5,2};float angle=Curve(Abs(fs),sx,sy,6)*PI/180;
   if(i.handbrake)angle=angle*.72f+.10f;
   float yawRate=Abs(fs)>1?(float)tan(angle)*fs/80*i.steer:0;RotateCar(c,c.up,yawRate*dt);
-  fs=Dot(v,c.forward);float side=Dot(v,c.right);float grip=i.handbrake?.10f:.82f;
-  v=Sub(v,Mul(c.right,side*(1-(float)pow(grip,dt*120))));
+  fs=Dot(v,c.forward);float side=Dot(v,c.right);
+  float lateralRetention=i.handbrake?.10f:.82f;
+  v=Sub(v,Mul(c.right,side*(1-(float)pow(lateralRetention,dt*120))));
   static const float dx[3]={0,1400,1410},dy[3]={1,.1f,0};float drive=Curve(Abs(fs),dx,dy,3);
   float accel=0;
   if(Abs(i.throttle)<.02f){float amount=Clamp(COAST_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:(fs<0?amount/dt:0);}
@@ -38,22 +40,35 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   RLVector3 next=Add(c.position,Add(Sub(c.position,c.previousPosition),Mul(a,dt*dt)));c.previousPosition=c.position;c.position=next;
   v=Vel(c.position,c.previousPosition,dt);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
   c.wallContactTime+=dt;c.airTimeSinceJump=0;
-  if(edge){v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(c.up,JUMP_IMPULSE/CAR_MASS));SetVel(c.position,c.previousPosition,v,dt);c.grounded=false;c.hasJumped=true;c.hasDoubleJumped=false;c.hasFlipped=false;c.jumpHoldTime=0;c.airTimeSinceJump=0;}
+  if(edge){v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(c.up,JUMP_IMPULSE/CAR_MASS));SetVel(c.position,c.previousPosition,v,dt);c.grounded=false;c.hasJumped=true;c.isJumping=true;c.hasDoubleJumped=false;c.hasFlipped=false;c.jumpHoldTime=0;c.airTimeSinceJump=0;}
  }else{
-  c.airTimeSinceJump+=dt;RLVector3 a(0,-GRAVITY,0);
+  c.airTimeSinceJump+=c.hasJumped&&!c.isJumping?dt:0;
+  RLVector3 a(0,-GRAVITY,0);
   if(i.boost&&c.boostAmount>0){a=Add(a,Mul(c.forward,BOOST_AIR));c.boostAmount=Clamp(c.boostAmount-BOOST_USE*dt,0,1);}
-  if(c.hasJumped&&c.jumpHoldTime<.2f&&(i.jump||c.jumpHoldTime<.025f)){a=Add(a,Mul(c.up,JUMP_FORCE/CAR_MASS));c.jumpHoldTime+=dt;}
+  if(c.isJumping){
+   if(c.jumpHoldTime<.025f||(i.jump&&c.jumpHoldTime<.20f)){a=Add(a,Mul(c.up,JUMP_FORCE/CAR_MASS));c.jumpHoldTime+=dt;}
+   else c.isJumping=false;
+  }
   a=Add(a,Mul(c.forward,i.throttle*(12000.0f/CAR_MASS)));
-  RLVector3 torque(i.pitch*130,i.yaw*95,i.roll*400);
-  c.angularVelocity=Add(c.angularVelocity,Mul(torque,dt*.00095f));
-  c.angularVelocity.x*=(float)exp(-30*dt*.025f);c.angularVelocity.y*=(float)exp(-20*dt*.025f);c.angularVelocity.z*=(float)exp(-50*dt*.025f);Limit(c.angularVelocity,5.5f);
+  const float torqueScale=0.0958738f;
+  float pitchDamp=30.0f*(1.0f-Abs(i.pitch));
+  float yawDamp=20.0f*(1.0f-Abs(i.yaw));
+  float rollDamp=50.0f;
+  c.angularVelocity.x+=(-i.pitch*130.0f-c.angularVelocity.x*pitchDamp)*torqueScale*dt;
+  c.angularVelocity.y+=( i.yaw*95.0f-c.angularVelocity.y*yawDamp)*torqueScale*dt;
+  c.angularVelocity.z+=(-i.roll*400.0f-c.angularVelocity.z*rollDamp)*torqueScale*dt;
+  Limit(c.angularVelocity,5.5f);
   RotateCar(c,c.right,c.angularVelocity.x*dt);RotateCar(c,c.up,c.angularVelocity.y*dt);RotateCar(c,c.forward,c.angularVelocity.z*dt);
   RLVector3 next=Add(c.position,Add(Sub(c.position,c.previousPosition),Mul(a,dt*dt)));c.previousPosition=c.position;c.position=next;
   v=Vel(c.position,c.previousPosition,dt);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
-  if(edge&&c.airTimeSinceJump<1.25f&&!c.hasDoubleJumped&&!c.hasFlipped){
+  if(edge&&c.hasJumped&&c.airTimeSinceJump<1.25f&&!c.hasDoubleJumped&&!c.hasFlipped){
    float mag=Abs(i.pitch)+Abs(i.yaw)+Abs(i.roll);
    if(mag<.5f){v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(c.up,JUMP_IMPULSE/CAR_MASS));SetVel(c.position,c.previousPosition,v,dt);c.hasDoubleJumped=true;}
-   else{RLVector3 dir=Norm(Add(Mul(c.forward,i.pitch),Mul(c.right,i.yaw)));v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(dir,90000.0f/CAR_MASS));SetVel(c.position,c.previousPosition,v,dt);c.angularVelocity=Add(c.angularVelocity,Add(Mul(c.right,i.pitch*2.24f),Mul(c.up,i.yaw*2.6f)));c.hasFlipped=true;}
+   else{
+    RLVector3 dir=Norm(Add(Mul(c.forward,-i.pitch),Mul(c.right,i.yaw+i.roll)));
+    v=Vel(c.position,c.previousPosition,dt);v=Add(v,Mul(dir,500.0f));SetVel(c.position,c.previousPosition,v,dt);
+    c.angularVelocity=Add(c.angularVelocity,Add(Mul(c.right,-i.pitch*2.24f),Mul(c.up,(i.yaw+i.roll)*2.6f)));c.hasFlipped=true;
+   }
   }
  }
  c.jumpWasDown=i.jump;
