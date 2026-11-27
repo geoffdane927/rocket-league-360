@@ -96,7 +96,19 @@ void Graphics::DrawCubeYaw(float x,float y,float z,float w,float h,float d,float
  if(!m_device||!m_sceneOpen)return;LitVertex v[36];for(int i=0;i<36;++i){v[i]=g_cubeVertices[i];v[i].color=color;}
  D3DXMATRIX s,r,t,world;D3DXMatrixScaling(&s,w,h,d);D3DXMatrixRotationY(&r,yaw);D3DXMatrixTranslation(&t,x,y,z);world=s*r*t;TransformAndDraw(m_device,v,36,world,m_view,m_projection);
 }
-void Graphics::DrawCubeBasis(float x,float y,float z,float w,float h,float d,const D3DXVECTOR3&r,const D3DXVECTOR3&u,const D3DXVECTOR3&f,D3DCOLOR color){if(!m_device||!m_sceneOpen)return;LitVertex v[36];for(int i=0;i<36;++i){v[i]=g_cubeVertices[i];v[i].color=color;}D3DXMATRIX world;D3DXMatrixIdentity(&world);world._11=r.x*w;world._12=r.y*w;world._13=r.z*w;world._21=u.x*h;world._22=u.y*h;world._23=u.z*h;world._31=f.x*d;world._32=f.y*d;world._33=f.z*d;world._41=x;world._42=y;world._43=z;TransformAndDraw(m_device,v,36,world,m_view,m_projection);}
+void Graphics::DrawCubeBasis(float x,float y,float z,float w,float h,float d,const D3DXVECTOR3&r,const D3DXVECTOR3&u,const D3DXVECTOR3&f,D3DCOLOR color){
+ if(!m_device||!m_sceneOpen)return;
+ LitVertex v[36];
+ for(int i=0;i<36;++i){
+  const float lx=g_cubeVertices[i].x*w,ly=g_cubeVertices[i].y*h,lz=g_cubeVertices[i].z*d;
+  v[i].x=x+r.x*lx+u.x*ly+f.x*lz;
+  v[i].y=y+r.y*lx+u.y*ly+f.y*lz;
+  v[i].z=z+r.z*lx+u.z*ly+f.z*lz;
+  v[i].w=1.0f;v[i].color=color;
+ }
+ D3DXMATRIX identity;D3DXMatrixIdentity(&identity);
+ TransformAndDraw(m_device,v,36,identity,m_view,m_projection);
+}
 void Graphics::DrawSphere(float x,float y,float z,float radius,D3DCOLOR color)
 {
  if(!m_device||!m_sceneOpen)return;const int rings=8,slices=12;LitVertex v[rings*slices*6];int n=0;const float pi=3.14159265358979323846f;
