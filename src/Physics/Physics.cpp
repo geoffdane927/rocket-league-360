@@ -3,7 +3,7 @@
 static const float PI=3.14159265358979323846f,GRAVITY=650,CAR_MASS=180,BALL_MASS=30,BALL_RADIUS=91.25f;
 static const float HL=60.2535f,HW=43.3497f,HH=19.32955f,FIELD_X=4096,FIELD_Z=5120,WALL_TOP=2048,GOAL_W=893,GOAL_H=642,GOAL_D=880;
 static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=6000,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;
-static const float COAST_DECEL=525.0f,BRAKE_DECEL=3500.0f,HITBOX_OFFSET_FORWARD=13.8757f,HITBOX_OFFSET_UP=20.755f;
+static const float COAST_DECEL=525.0f,BRAKE_DECEL=3500.0f,HITBOX_OFFSET_FORWARD=13.8757f,HITBOX_OFFSET_UP=20.755f,CARBALL_RESTITUTION=0.0f,CARBALL_FRICTION=2.0f;
 static float Clamp(float x,float a,float b){return x<a?a:(x>b?b:x);} static float Abs(float x){return (float)fabs(x);} static float Dot(const RLVector3&a,const RLVector3&b){return a.x*b.x+a.y*b.y+a.z*b.z;} static float Len(const RLVector3&v){return (float)sqrt(Dot(v,v));}
 static RLVector3 Add(const RLVector3&a,const RLVector3&b){return RLVector3(a.x+b.x,a.y+b.y,a.z+b.z);} static RLVector3 Sub(const RLVector3&a,const RLVector3&b){return RLVector3(a.x-b.x,a.y-b.y,a.z-b.z);} static RLVector3 Mul(const RLVector3&v,float s){return RLVector3(v.x*s,v.y*s,v.z*s);} static RLVector3 Cross(const RLVector3&a,const RLVector3&b){return RLVector3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);} static RLVector3 Norm(const RLVector3&v){float l=Len(v);return l>.0001f?Mul(v,1/l):RLVector3(0,1,0);}
 static RLVector3 Vel(const RLVector3&p,const RLVector3&o,float dt){return Mul(Sub(p,o),1/dt);} static void SetVel(RLVector3&p,RLVector3&o,const RLVector3&v,float dt){o=Sub(p,Mul(v,dt));} static void Limit(RLVector3&v,float cap){float s=Len(v);if(s>cap)v=Mul(v,cap/s);} static float Lerp(float a,float b,float t){return a+(b-a)*t;}
@@ -124,7 +124,7 @@ void Physics::ResolveCarBall(float dt){
   RLVector3 nAng=Add(Add(Mul(m_car.right,Dot(nTorque,m_car.right)/ix),Mul(m_car.up,Dot(nTorque,m_car.up)/iy)),Mul(m_car.forward,Dot(nTorque,m_car.forward)/iz));
   float rotationalMass=Dot(Cross(nAng,carArm),n);
   float invMass=1/CAR_MASS+1/BALL_MASS+rotationalMass;
-  float j=-(1+BALL_RESTITUTION)*closing/invMass;
+  float j=-(1+CARBALL_RESTITUTION)*closing/invMass;
   RLVector3 ballArm=Mul(n,-BALL_RADIUS);
   RLVector3 carOmega=Add(Add(Mul(m_car.right,m_car.angularVelocity.x),Mul(m_car.up,m_car.angularVelocity.y)),Mul(m_car.forward,m_car.angularVelocity.z));
   RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,ballArm));
@@ -139,7 +139,7 @@ void Physics::ResolveCarBall(float dt){
   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,impulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
   float tl=Len(tangent);
   if(tl>.001f){
-   RLVector3 tn=Mul(tangent,1/tl);float jt=Clamp(-tl/(1/CAR_MASS+1/BALL_MASS),-j*.35f,j*.35f);
+   RLVector3 tn=Mul(tangent,1/tl),tTorque=Cross(carArm,tn);RLVector3 tAng=Add(Add(Mul(m_car.right,Dot(tTorque,m_car.right)/ix),Mul(m_car.up,Dot(tTorque,m_car.up)/iy)),Mul(m_car.forward,Dot(tTorque,m_car.forward)/iz));float tangentInvMass=1/CAR_MASS+1/BALL_MASS+Dot(Cross(tAng,carArm),tn)+1/(.4f*BALL_MASS);float jt=Clamp(-tl/tangentInvMass,-j*CARBALL_FRICTION,j*CARBALL_FRICTION);
    RLVector3 frictionImpulse=Mul(tn,jt);cv=Sub(cv,Mul(frictionImpulse,1/CAR_MASS));bv=Add(bv,Mul(frictionImpulse,1/BALL_MASS));
    RLVector3 carFrictionTorque=Cross(carArm,Mul(frictionImpulse,-1.0f));
    m_car.angularVelocity.x+=Dot(carFrictionTorque,m_car.right)/ix;
