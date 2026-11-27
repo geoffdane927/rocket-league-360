@@ -41,7 +41,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   if(i.boost&&c.boostAmount>0){a=Add(a,Mul(c.forward,BOOST_AIR));c.boostAmount=Clamp(c.boostAmount-BOOST_USE*dt,0,1);}
   if(i.jump&&c.jumpHoldTime<.2f&&c.hasJumped){a=Add(a,Mul(c.up,JUMP_FORCE/CAR_MASS));c.jumpHoldTime+=dt;}
   a=Add(a,Mul(c.forward,i.throttle*(12000.0f/CAR_MASS)));
-  RLVector3 torque=Add(Add(Mul(c.right,i.pitch*130),Mul(c.up,i.yaw*95)),Mul(c.forward,i.roll*400));
+  RLVector3 torque(i.pitch*130,i.yaw*95,i.roll*400);
   c.angularVelocity=Add(c.angularVelocity,Mul(torque,dt*.00095f));
   c.angularVelocity.x*=(float)exp(-30*dt*.025f);c.angularVelocity.y*=(float)exp(-20*dt*.025f);c.angularVelocity.z*=(float)exp(-50*dt*.025f);Limit(c.angularVelocity,5.5f);
   RotateCar(c,c.right,c.angularVelocity.x*dt);RotateCar(c,c.up,c.angularVelocity.y*dt);RotateCar(c,c.forward,c.angularVelocity.z*dt);
