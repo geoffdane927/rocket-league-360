@@ -8,7 +8,7 @@ Mass values are game-specific relative units, not kilograms.
 REFERENCE VALUES
 ----------------
 Gravity 650 uu/s^2 downward; car mass 180; ball mass 30.
-Octane hitbox 118.01 x 84.20 x 36.16 uu.
+Octane simulation hitbox 120.507 x 86.6994 x 38.6591 uu; local hitbox offset (forward, right, up) = (13.8757, 0, 20.755) uu. These are RocketSim simulation collision values; they differ from the slightly larger values returned by some game collision-extent queries.
 Ball collision radius 91.25 uu; resting centre height 93.15 uu.
 Car max speed 2300 uu/s; ball max speed 6000 uu/s.
 Car max angular speed 5.5 rad/s; ball max angular speed 6 rad/s.
@@ -31,30 +31,34 @@ IMPLEMENTED
 * Ground/air boost with published consumption rate.
 * Initial jump impulse and held jump force; second jump and directional dodge
   are implemented as approximations.
-* Pitch/yaw/roll aerial torque and angular damping.
-* Oriented-box support contact against floor, ceiling, side walls and end walls.
+* Pitch/yaw/roll aerial torque and angular damping using RocketSim's 0.0958738 torque scale and local-axis damping behavior.
+* Held-jump minimum/maximum timing and a separate post-release double-jump window.
+* Off-centre ball impacts use the Octane hitbox offset, approximate box inertia, rotational effective mass, RocketSim car-ball restitution (0.0) and friction (2.0).
+* Oriented-box support contact against the floor origin/wheel height, ceiling, side walls and end walls, using the simulation hitbox offset.
 * Surface-aligned car orientation and gravity projected along contacted walls.
 * Ball gravity, drag, bounce and oriented-box car contact, with off-centre impact angular impulse and tangential friction.
 * Goal-volume detection: a fully-entered ball scores, followed by a 1.5-second pause and automatic practice reset. Goal count persists between attempts.
 * Ground input separates coasting, braking against current travel direction, and reverse acceleration.
 
-CONTROLS
---------
-RT throttle; LT reverse; left stick horizontal ground steering/aerial yaw;
-left stick vertical aerial pitch; LB + horizontal aerial roll;
-B boost; A jump/second jump; X handbrake.
+CONTROLS AND MENUS
+------------------
+RT throttle; LT brake/reverse; left stick ground steer and aerial pitch/yaw;
+LB + horizontal aerial roll/powerslide; X powerslide; B boost; A jump,
+second jump or dodge; Y toggles ball cam; Start pauses. Menus use D-pad,
+A to select and B to go back. Practice resets the car and ball after a goal.
 
 ACCURACY LIMITS
 ---------------
-This is not bit-exact Rocket League physics. The original uses a Bullet-derived
-raycast vehicle with four wheel suspension/contact patches, detailed friction
-curves, an inertia tensor and engine-specific torque scaling. This prototype
-uses a compact acceleration/Verlet approximation. Wall contact is planar and
-does not reproduce curved corners, ramps or the exact arena collision mesh.
-The second-jump/dodge state machine and flip torque timing are simplified.
-The Octane box dimensions are used for support and ball collision; the hitbox
-centre offset and complete rotational contact response need further work.
-Values marked source scale are not SI forces and require engine conversion.
+This is still not bit-exact Rocket League physics. Rocket League/RocketSim use a
+Bullet-derived rigid-body and btVehicleRL solver with four wheel raycasts,
+suspension springs/dampers, separate lateral/longitudinal tire friction,
+wheel-contact-count grounded detection, and a full dodge/flip state machine.
+This project still uses position-Verlet translation and a simplified planar
+arena solver; the wheel suspension, tire solver, curved corner ramps, goal
+collision meshes, full flip torque phases and all contact manifolds are not
+ported. The car-ball solver now includes the correct Octane hitbox offset and
+an approximate inertia-aware impulse, but is not a full Bullet contact solver.
+The 360 version is therefore a closer-feeling demake, not a one-to-one clone.
 
 SOURCES
 -------
