@@ -83,6 +83,9 @@ void Physics::IntegrateCar(float dt,const CarInput&input)
             v=Sub(v,Mul(forward,forwardSpeed>0?brake:-brake));
         }
 
+        // Feed tyre grip/braking-adjusted velocity back into Verlet's
+        // previous-position history before advancing the position.
+        SetVelocity(m_car.position,m_car.previousPosition,v,dt);
         RLVector3 a=Mul(forward,acceleration);
         RLVector3 next=Add(m_car.position,
             Add(Mul(Sub(m_car.position,m_car.previousPosition),0.995f),Mul(a,dt*dt)));
