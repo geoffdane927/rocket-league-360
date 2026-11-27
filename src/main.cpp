@@ -1,32 +1,47 @@
 #include "Graphics/Graphics.h"
 
+// First camera milestone: the car is a plain Octane hitbox-sized prism.
+// Forward is +Z, width is X, and height is Y.
+static const float OCTANE_LENGTH = 118.01f;
+static const float OCTANE_WIDTH  = 84.20f;
+static const float OCTANE_HEIGHT = 36.16f;
+
 int main()
 {
     Graphics graphics;
-
     if (!graphics.Initialize())
         return -1;
 
-    // Temporary renderer test scene. These primitives will be replaced by
-    // arena meshes, a ball mesh, and car models as those systems are added.
+    // The car origin is the centre of its hitbox in this prototype.
+    const float carX = 0.0f;
+    const float carZ = 0.0f;
+    const float carY = OCTANE_HEIGHT * 0.5f;
+
     for (;;)
     {
-        graphics.BeginFrame(D3DCOLOR_XRGB(12, 24, 42));
+        // Third-person chase camera: behind (-Z), above the car, looking
+        // forward and slightly down. Recomputed every frame to follow motion.
+        const D3DXVECTOR3 cameraEye(carX, carY + 92.0f, carZ - 285.0f);
+        const D3DXVECTOR3 cameraTarget(carX, carY + 2.0f, carZ + 35.0f);
+        graphics.SetCamera(cameraEye, cameraTarget,
+                           D3DX_PI * 0.48f, 1.0f, 12000.0f);
 
-        graphics.DrawFloor(30.0f, 55.0f, D3DCOLOR_XRGB(35, 105, 65));
+        graphics.BeginFrame(D3DCOLOR_XRGB(105, 165, 210));
+        graphics.DrawFloor(2048.0f, 4096.0f,
+                           D3DCOLOR_XRGB(35, 112, 68));
 
-        // Simple goal frames at either end of the test pitch.
-        graphics.DrawCube(-5.0f, 1.5f, 42.0f, 10.0f, 3.0f, 0.5f,
-                          D3DCOLOR_XRGB(30, 110, 235));
-        graphics.DrawCube(-5.0f, 1.5f, -42.0f, 10.0f, 3.0f, 0.5f,
-                          D3DCOLOR_XRGB(235, 105, 25));
+        // Field-end markers make the camera's forward direction visible.
+        graphics.DrawCube(-500.0f, 12.0f, 1800.0f,
+                          1000.0f, 24.0f, 12.0f,
+                          D3DCOLOR_XRGB(35, 105, 235));
+        graphics.DrawCube(-500.0f, 12.0f, -1800.0f,
+                          1000.0f, 24.0f, 12.0f,
+                          D3DCOLOR_XRGB(235, 105, 35));
 
-        // Placeholder car and ball geometry.
-        graphics.DrawCube(0.0f, 0.65f, -8.0f, 2.0f, 1.0f, 3.2f,
+        // Exact Octane hitbox dimensions, rendered as a rectangular prism.
+        graphics.DrawCube(carX, carY, carZ,
+                          OCTANE_WIDTH, OCTANE_HEIGHT, OCTANE_LENGTH,
                           D3DCOLOR_XRGB(35, 115, 245));
-        graphics.DrawCube(0.0f, 1.0f, 1.0f, 1.9f, 1.9f, 1.9f,
-                          D3DCOLOR_XRGB(235, 235, 235));
-
         graphics.EndFrame();
     }
 
