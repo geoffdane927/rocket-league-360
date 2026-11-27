@@ -19,7 +19,7 @@ Ball maximum angular speed        6 rad/s (not yet simulated)
 Ball restitution                  0.60
 Ball drag coefficient             0.03056 (exponential linear drag)
 Ground bounce restitution         0.18 (prototype tuning)
-Ball resting centre height        91.25 uu
+Ball resting centre height        93.15 uu (reference value)
 
 CAR
 ---
