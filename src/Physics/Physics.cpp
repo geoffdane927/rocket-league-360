@@ -28,7 +28,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   float accel=0;
   if(Abs(i.throttle)<.02f){float amount=Clamp(COAST_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:(fs<0?amount/dt:0);}
   else if(fs*i.throttle<0&&Abs(fs)>100){float amount=Clamp(BRAKE_DECEL*dt,0,Abs(fs));accel=fs>0?-amount/dt:amount/dt;}
-  else accel=(DRIVE_TORQUE/CAR_MASS/80)*drive*i.throttle;
+  else accel=1600.0f*drive*i.throttle;
   RLVector3 a=Mul(c.forward,accel);
   if(i.boost&&c.boostAmount>0){a=Add(a,Mul(c.forward,BOOST_GROUND));c.boostAmount=Clamp(c.boostAmount-BOOST_USE*dt,0,1);}
   RLVector3 gravity(0,-GRAVITY,0);gravity=Sub(gravity,Mul(c.contactNormal,Dot(gravity,c.contactNormal)));a=Add(a,gravity);
