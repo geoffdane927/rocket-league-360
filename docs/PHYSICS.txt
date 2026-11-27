@@ -28,7 +28,8 @@ IMPLEMENTED
 * Full 3D forward/right/up car orientation.
 * Speed-dependent steering angle curve; measured throttle acceleration, braking and coasting curves.
 * Lateral grip and handbrake grip reduction.
-* Ground/air boost with published consumption rate.
+* Ground/air boost with published consumption rate and minimum 0.1-second activation.
+* Standard Soccar boost-pad positions: 28 small pads (+12 boost, 4-second cooldown) and 6 large pads (full boost, 10-second cooldown); pickups are displayed with active/inactive pad colors.
 * Initial jump impulse and held jump force; second jump and directional dodge
   are implemented as approximations.
 * Pitch/yaw/roll aerial torque and angular damping using RocketSim's 0.0958738 torque scale and local-axis damping behavior.
@@ -44,8 +45,9 @@ CONTROLS AND MENUS
 ------------------
 RT throttle; LT brake/reverse; left stick ground steer and aerial pitch/yaw;
 LB + horizontal aerial roll/powerslide; X powerslide; B boost; A jump,
-second jump or dodge; Y toggles ball cam; Start pauses. Menus use D-pad,
-A to select and B to go back. Practice resets the car and ball after a goal.
+second jump or dodge; Y toggles ball cam; right stick looks around; Start pauses.
+Menus use D-pad or left stick, A to select and B to go back. Practice resets
+the car and ball after a goal.
 
 ACCURACY LIMITS
 ---------------
