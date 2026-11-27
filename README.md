@@ -9,6 +9,8 @@ An Xbox 360 Rocket League demake prototype using a compact Direct3D renderer and
 - Xbox 360 controller input: RT accelerate, LT reverse, left stick steer, B boost, A jump, X handbrake.
 - Octane hitbox-sized car prism and a ball with gravity, drag, bounce and car-contact impulse.
 - Arena map with painted field markings, side/end walls and recessed blue/orange goals.
+- Practice loop: score by sending the ball fully into either goal; the play pauses for 1.5 seconds, then resets the car and ball for another attempt.
+- Ground throttle now distinguishes coasting, braking and reverse acceleration; off-centre car/ball hits now transfer angular momentum and tangential impulse.
 - Chase camera follows behind and above the car.
 
 ## Source layout
