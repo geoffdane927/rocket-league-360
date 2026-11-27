@@ -3,7 +3,7 @@
 static const float PI=3.14159265358979323846f,GRAVITY=650,CAR_MASS=180,BALL_MASS=30,BALL_RADIUS=91.25f;
 static const float HL=60.2535f,HW=43.3497f,HH=19.32955f,FIELD_X=4096,FIELD_Z=5120,WALL_TOP=2048,GOAL_W=893,GOAL_H=642,GOAL_D=880;
 static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=6000,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;
-static const float BALL_ROLLING_DRAG=0.65f,BALL_AIR_DRAG=0.30f,BALL_WALL_RESTITUTION=0.25f;
+static const float BALL_ROLLING_DRAG=0.65f,BALL_AIR_DRAG=0.30f,BALL_WALL_RESTITUTION=0.25f,BALL_FRICTION=0.35f;
 static const float COAST_DECEL=525.0f,BRAKE_DECEL=3500.0f,BOOST_MIN_TIME=.10f,HITBOX_OFFSET_FORWARD=13.8757f,HITBOX_OFFSET_UP=20.755f,CARBALL_RESTITUTION=0.0f,CARBALL_FRICTION=2.0f;
 static float Clamp(float x,float a,float b){return x<a?a:(x>b?b:x);} static float Abs(float x){return (float)fabs(x);} static float Dot(const RLVector3&a,const RLVector3&b){return a.x*b.x+a.y*b.y+a.z*b.z;} static float Len(const RLVector3&v){return (float)sqrt(Dot(v,v));}
 static RLVector3 Add(const RLVector3&a,const RLVector3&b){return RLVector3(a.x+b.x,a.y+b.y,a.z+b.z);} static RLVector3 Sub(const RLVector3&a,const RLVector3&b){return RLVector3(a.x-b.x,a.y-b.y,a.z-b.z);} static RLVector3 Mul(const RLVector3&v,float s){return RLVector3(v.x*s,v.y*s,v.z*s);} static RLVector3 Cross(const RLVector3&a,const RLVector3&b){return RLVector3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);} static RLVector3 Norm(const RLVector3&v){float l=Len(v);return l>.0001f?Mul(v,1/l):RLVector3(0,1,0);}
@@ -143,7 +143,37 @@ void Physics::ResolveArena(float dt){
   bv.y*=bv.y>0?.20f:.70f;
  }
  if(bg){float back=FIELD_Z+GOAL_D-BALL_RADIUS;if(m_ball.position.z < -back||m_ball.position.z>back){m_ball.position.z=Clamp(m_ball.position.z,-back,back);bv.z=-bv.z*BALL_RESTITUTION;}}
- if(m_ball.position.y<93.15f){m_ball.position.y=93.15f;if(bv.y<0)bv.y=-bv.y*BALL_RESTITUTION;if(Abs(bv.y)<25)bv.y=0;float groundDrag=(float)exp(-BALL_ROLLING_DRAG*dt);bv.x*=groundDrag;bv.z*=groundDrag;float rollBlend=Clamp(8.0f*dt,0,1);RLVector3 rolling=Mul(Cross(RLVector3(0,1,0),RLVector3(bv.x,0,bv.z)),1.0f/BALL_RADIUS);m_ball.angularVelocity=Add(Mul(m_ball.angularVelocity,1-rollBlend),Mul(rolling,rollBlend));}
+ // Treat the floor as a persistent contact, not just a vertical bounce.
+ // The old code only damped horizontal speed by a very small drag factor and
+ // fabricated rolling spin; it never applied a friction impulse to the contact.
+ if(m_ball.position.y<=93.15f+.5f&&bv.y<=0.0f){
+  m_ball.position.y=93.15f;
+  float impactSpeed=-bv.y;
+  bool settled=impactSpeed<120.0f;
+  float normalImpulse=BALL_MASS*(impactSpeed*(1.0f+BALL_RESTITUTION)+GRAVITY*dt);
+  if(settled)bv.y=0.0f;
+  else bv.y=impactSpeed*BALL_RESTITUTION;
+  // Contact-point slip includes both translation and spin.
+  RLVector3 slip(bv.x+BALL_RADIUS*m_ball.angularVelocity.z,0,
+                 bv.z-BALL_RADIUS*m_ball.angularVelocity.x);
+  float slipSpeed=Len(slip);
+  if(slipSpeed>.0001f){
+   const float ballInertia=.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS;
+   float effectiveMass=1.0f/BALL_MASS+BALL_RADIUS*BALL_RADIUS/ballInertia;
+   float desired=slipSpeed/effectiveMass;
+   float maxFriction=BALL_FRICTION*normalImpulse;
+   float impulseSize=desired<maxFriction?desired:maxFriction;
+   RLVector3 frictionImpulse=Mul(slip,-impulseSize/slipSpeed);
+   bv=Add(bv,Mul(frictionImpulse,1.0f/BALL_MASS));
+   RLVector3 contactArm(0,-BALL_RADIUS,0);
+   m_ball.angularVelocity=Add(m_ball.angularVelocity,
+      Mul(Cross(contactArm,frictionImpulse),1.0f/ballInertia));
+   Limit(m_ball.angularVelocity,6.0f);
+  }
+  // Small rolling resistance remains after the no-slip rolling state is reached.
+  float groundDrag=(float)exp(-BALL_ROLLING_DRAG*dt);
+  bv.x*=groundDrag;bv.z*=groundDrag;
+ }
  if(m_ball.position.y>WALL_TOP-BALL_RADIUS){m_ball.position.y=WALL_TOP-BALL_RADIUS;if(bv.y>0)bv.y=-bv.y*BALL_RESTITUTION;}SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
 }
 
