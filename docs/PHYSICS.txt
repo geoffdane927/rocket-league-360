@@ -33,6 +33,17 @@ Restitution                      about 0.60 (community reference)
 Drag coefficient                 about 0.03056 (community estimate)
 Car-contact friction              2 (source configuration value)
 
+CAR — OCTANE HITBOX
+------------------
+Length                           118.01 uu (longitudinal)
+Width                            84.20 uu (lateral)
+Height                           36.16 uu
+Hitbox center offset              13.88 uu forward, 20.75 uu upward
+
+The demo renders the collision box as a plain rectangular prism with these
+exact dimensions. For this prototype, the prism is centered on the car's
+hitbox origin; the offset is retained for later body/model alignment.
+
 CAR — SHARED BODY VALUES
 ------------------------
 Mass                             180 (game mass units)
@@ -76,6 +87,9 @@ Air control sensitivity           1.0
 
 IMPLEMENTATION NOTES
 --------------------
+* Octane hitbox dimensions are 118.01 (length) x 84.20 (width) x 36.16
+  (height) uu. In the demo, length runs along +Z, width along X, and height
+  along Y. The car is drawn as a solid rectangular prism, not a detailed model.
 * Use a fixed simulation timestep (start with 1/120 s) and render independently.
 * Clamp car and ball speeds to their configured maxima after integration.
 * Apply gravity to airborne cars and the ball; ground contact cancels downward
