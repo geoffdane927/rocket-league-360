@@ -2,6 +2,7 @@
 #include "Physics/Physics.h"
 #include "World/Arena.h"
 #include <math.h>
+#include <xinput.h>
 
 static const float FIXED_DT=1.0f/120.0f;
 static const float PI=3.14159265358979323846f;
