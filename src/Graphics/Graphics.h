@@ -16,6 +16,8 @@ public:
     void DrawCubeYaw(float x,float y,float z,float width,float height,float depth,float yaw,D3DCOLOR color);
     void DrawCubeBasis(float x,float y,float z,float width,float height,float depth,const D3DXVECTOR3& right,const D3DXVECTOR3& up,const D3DXVECTOR3& forward,D3DCOLOR color);
     void DrawSphere(float x,float y,float z,float radius,D3DCOLOR color);
+    void DrawRect(float x,float y,float width,float height,D3DCOLOR color);
+    void DrawText(const char* text,int x,int y,int scale,D3DCOLOR color);
     bool IsReady() const;
 private:
     LPDIRECT3D9 m_d3d; LPDIRECT3DDEVICE9 m_device;
