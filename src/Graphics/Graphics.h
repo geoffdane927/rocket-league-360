@@ -13,7 +13,7 @@ public:
                    float fieldOfView,float nearClip,float farClip);
     void DrawFloor(float halfWidth,float halfDepth,D3DCOLOR color);
     void DrawCube(float x,float y,float z,float width,float height,float depth,D3DCOLOR color);
-    void DrawCubeYaw(float x,float y,float z,float width,float height,float depth,float yaw,D3DCOLOR color);
+    void DrawCubeYaw(float x,float y,float z,float width,float height,float depth,float yaw,D3DCOLOR color);\n    void DrawCubeBasis(float x,float y,float z,float width,float height,float depth,const D3DXVECTOR3& right,const D3DXVECTOR3& up,const D3DXVECTOR3& forward,D3DCOLOR color);
     void DrawSphere(float x,float y,float z,float radius,D3DCOLOR color);
     bool IsReady() const;
 private:
