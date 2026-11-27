@@ -18,7 +18,7 @@ bool Graphics::Initialize()
  HRESULT hr=m_d3d->CreateDevice(D3DADAPTER_DEFAULT,D3DDEVTYPE_HAL,0,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,&m_device);
  if(FAILED(hr)||!m_device){Shutdown();return false;}
  m_device->SetRenderState(D3DRS_LIGHTING,FALSE);m_device->SetRenderState(D3DRS_ZENABLE,D3DZB_TRUE);m_device->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);m_device->SetRenderState(D3DRS_DITHERENABLE,TRUE);m_device->SetFVF(RL360_FVF);
- SetCamera(D3DXVECTOR3(0,110,-300),D3DXVECTOR3(0,18,0),D3DX_PI*0.48f,1,18000);return true;
+ SetCamera(D3DXVECTOR3(0,110,-300),D3DXVECTOR3(0,18,0),D3DXVECTOR3(0,1,0),D3DX_PI*0.48f,1,18000);return true;
 }
 void Graphics::Shutdown(){if(m_sceneOpen&&m_device){m_device->EndScene();m_sceneOpen=false;}if(m_device){m_device->Release();m_device=0;}if(m_d3d){m_d3d->Release();m_d3d=0;}}
 bool Graphics::IsReady()const{return m_device!=0;}
