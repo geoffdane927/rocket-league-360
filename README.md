@@ -27,4 +27,4 @@ This source has not yet been compiled against your exact XDK or run on your cons
 
 ## Physics accuracy
 
-The current simulation is a useful first playable approximation, not bit-exact Rocket League physics. The car uses a ground-plane vehicle model rather than a complete four-wheel rigid-body solver. Curved arena collision, wall-riding, angular dynamics, flips, and exact hitbox-offset handling remain future work. See `docs/PHYSICS.txt`.
+The current simulation is a physically motivated approximation, not bit-exact Rocket League physics. It now has 3D orientation, aerial torque, jumping and planar wall/ceiling contact, but lacks the original four-wheel suspension solver, exact torque scaling, curved arena mesh and full flip state machine. See `docs/PHYSICS.txt`.
