@@ -9,7 +9,7 @@ static const float FIELD_HALF_WIDTH=4096.0f, FIELD_HALF_LENGTH=5120.0f;
 static const float WALL_HEIGHT=2048.0f, GOAL_HALF_WIDTH=893.0f, GOAL_HEIGHT=642.0f, GOAL_DEPTH=880.0f;
 static const float BALL_RESTITUTION=0.60f, FLOOR_RESTITUTION=0.18f, AIR_DRAG=0.03056f;
 static const float BOOST_ACCEL=991.7f, DRIVE_ACCEL=1600.0f, REVERSE_ACCEL=900.0f;
-static const float BRAKE_ACCEL=3500.0f, MAX_CAR_SPEED=2300.0f, MAX_UNBOOSTED_SPEED=1410.0f;
+static const float MAX_CAR_SPEED=2300.0f, MAX_UNBOOSTED_SPEED=1410.0f;
 static const float MAX_BALL_SPEED=6000.0f;
 
 static float Clamp(float v,float lo,float hi) { return v<lo?lo:(v>hi?hi:v); }
@@ -77,12 +77,6 @@ void Physics::IntegrateCar(float dt,const CarInput&input)
             m_car.boostAmount-=0.333f*dt;
             if(m_car.boostAmount<0) m_car.boostAmount=0;
         }
-        if(input.handbrake && (float)fabs(forwardSpeed)>1.0f)
-        {
-            float brake=Clamp(BRAKE_ACCEL*dt,0,(float)fabs(forwardSpeed));
-            v=Sub(v,Mul(forward,forwardSpeed>0?brake:-brake));
-        }
-
         // Feed tyre grip/braking-adjusted velocity back into Verlet's
         // previous-position history before advancing the position.
         SetVelocity(m_car.position,m_car.previousPosition,v,dt);
@@ -227,9 +221,9 @@ void Physics::ResolveArena(float dt)
         }
     }
 
-    if(m_ball.position.y<BALL_RADIUS)
+    if(m_ball.position.y<93.15f)
     {
-        m_ball.position.y=BALL_RADIUS;
+        m_ball.position.y=93.15f;
         RLVector3 v=Velocity(m_ball.position,m_ball.previousPosition,dt);
         if(v.y<0) v.y=-v.y*FLOOR_RESTITUTION;
         if((float)fabs(v.y)<25.0f) v.y=0;
