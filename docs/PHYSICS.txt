@@ -16,7 +16,7 @@ Ball restitution 0.60; ball drag 0.03.
 Boost force 178500 source scale; consumption 0.333 tank/s; starting boost 0.333.
 Jump impulse 52500; jump force 262500; max held jump 0.20 s; min jump 0.025 s.
 Double-jump delay 1.25 s.
-Drive torque 288000; brake torque 10500.
+Drive torque 288000; brake torque 10500.\nMeasured throttle acceleration 1600 uu/s^2 at rest, 160 at 1400, 0 at 1410.\nMeasured braking deceleration 3500 uu/s^2; coasting deceleration 525 uu/s^2.
 Air torque pitch/yaw/roll 130/95/400; air damping 30/20/50.
 Air throttle force 12000. Ground/wall sticky force 0.5/1.5.
 
@@ -24,7 +24,7 @@ IMPLEMENTED
 -----------
 * Fixed-step 120 Hz position Verlet translation.
 * Full 3D forward/right/up car orientation.
-* Speed-dependent steering angle curve and drive torque falloff.
+* Speed-dependent steering angle curve; measured throttle acceleration, braking and coasting curves.
 * Lateral grip and handbrake grip reduction.
 * Ground/air boost with published consumption rate.
 * Initial jump impulse and held jump force; second jump and directional dodge
