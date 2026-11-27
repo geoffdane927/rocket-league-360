@@ -1,13 +1,14 @@
 #include "Graphics.h"
-#include <math.h>\n#include <string.h>
+#include <math.h>
+#include <string.h>
 struct LitVertex { float x,y,z,w; D3DCOLOR color; };
 
 static const char* g_vertexShaderSource =
-"struct VS_IN { float4 position : POSITION0; float4 color : COLOR0; };\\n"
-"struct VS_OUT { float4 position : POSITION0; float4 color : COLOR0; };\\n"
-"VS_OUT main(VS_IN input) { VS_OUT output; output.position=input.position; output.color=input.color; return output; }\\n";
+"struct VS_IN { float4 position : POSITION0; float4 color : COLOR0; };\n"
+"struct VS_OUT { float4 position : POSITION0; float4 color : COLOR0; };\n"
+"VS_OUT main(VS_IN input) { VS_OUT output; output.position=input.position; output.color=input.color; return output; }\n";
 static const char* g_pixelShaderSource =
-"float4 main(float4 color : COLOR0) : COLOR0 { return color; }\\n";
+"float4 main(float4 color : COLOR0) : COLOR0 { return color; }\n";
 
 static bool CreateColorShaders(LPDIRECT3DDEVICE9 device,
     LPDIRECT3DVERTEXSHADER9* vertexShader,
@@ -162,8 +163,8 @@ void Graphics::DrawText(const char* text,int x,int y,int scale,D3DCOLOR color)
      v[count].x=x0;v[count].y=y0;v[count].z=0;v[count].w=1;v[count++].color=color;
      v[count].x=x1;v[count].y=y0;v[count].z=0;v[count].w=1;v[count++].color=color;
      v[count].x=x1;v[count].y=y1;v[count].z=0;v[count].w=1;v[count++].color=color;
-     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count++].color=color;
-     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count++].color=color;
+     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count].w=1;v[count++].color=color;
+     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count].w=1;v[count++].color=color;
      v[count].x=x0;v[count].y=y1;v[count].z=0;v[count].w=1;v[count++].color=color;
     }
    }
