@@ -75,7 +75,7 @@ void Physics::ResolveArena(float dt){
  bool bg=Abs(m_ball.position.x)<GOAL_W-BALL_RADIUS&&m_ball.position.y<GOAL_H-BALL_RADIUS;
  if(!bg&&(m_ball.position.z < -FIELD_Z+BALL_RADIUS||m_ball.position.z>FIELD_Z-BALL_RADIUS)){m_ball.position.z=Clamp(m_ball.position.z,-FIELD_Z+BALL_RADIUS,FIELD_Z-BALL_RADIUS);bv.z=-bv.z*BALL_RESTITUTION;}
  if(bg){float back=FIELD_Z+GOAL_D-BALL_RADIUS;if(m_ball.position.z < -back||m_ball.position.z>back){m_ball.position.z=Clamp(m_ball.position.z,-back,back);bv.z=-bv.z*BALL_RESTITUTION;}}
- if(m_ball.position.y<93.15f){m_ball.position.y=93.15f;if(bv.y<0)bv.y=-bv.y*.18f;if(Abs(bv.y)<25)bv.y=0;}
+ if(m_ball.position.y<93.15f){m_ball.position.y=93.15f;if(bv.y<0)bv.y=-bv.y*BALL_RESTITUTION;if(Abs(bv.y)<25)bv.y=0;float rollBlend=Clamp(8.0f*dt,0,1);RLVector3 rolling=Mul(Cross(RLVector3(0,1,0),RLVector3(bv.x,0,bv.z)),1.0f/BALL_RADIUS);m_ball.angularVelocity=Add(Mul(m_ball.angularVelocity,1-rollBlend),Mul(rolling,rollBlend));}
  if(m_ball.position.y>WALL_TOP-BALL_RADIUS){m_ball.position.y=WALL_TOP-BALL_RADIUS;if(bv.y>0)bv.y=-bv.y*BALL_RESTITUTION;}SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
 }
 void Physics::ResolveCarBall(float dt){
@@ -97,7 +97,7 @@ void Physics::ResolveCarBall(float dt){
   m_car.angularVelocity.z+=Dot(carTorque,m_car.forward)/iz;
   RLVector3 ballArm=Mul(n,-BALL_RADIUS);
   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,impulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
-  RLVector3 tangent=Sub(Sub(bv,cv),Mul(n,Dot(Sub(bv,cv),n)));
+  RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,Mul(n,-BALL_RADIUS)));RLVector3 relativeContactVelocity=Sub(ballSurfaceVelocity,cv);RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,Dot(relativeContactVelocity,n)));
   float tl=Len(tangent);if(tl>.001f){
    RLVector3 tn=Mul(tangent,1/tl);float jt=Clamp(-tl/(1/CAR_MASS+1/BALL_MASS),-j*.35f,j*.35f);
    RLVector3 frictionImpulse=Mul(tn,jt);
