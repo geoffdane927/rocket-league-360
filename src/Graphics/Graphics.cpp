@@ -98,8 +98,12 @@ void Graphics::DrawText(const char* text,int x,int y,int scale,D3DCOLOR color)
    for(int row=0;row<7;++row){unsigned char bits=FontRow(*p,row);
     for(int col=0;col<5;++col)if(bits&(1<<(4-col))){
      float x0=(float)x+col*scale,y0=(float)y+row*scale,x1=x0+scale-1,y1=y0+scale-1;
-     v[count++]=LitVertex{x0,y0,0,color};v[count++]=LitVertex{x1,y0,0,color};v[count++]=LitVertex{x1,y1,0,color};
-     v[count++]=LitVertex{x0,y0,0,color};v[count++]=LitVertex{x1,y1,0,color};v[count++]=LitVertex{x0,y1,0,color};
+     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count++].color=color;
+     v[count].x=x1;v[count].y=y0;v[count].z=0;v[count++].color=color;
+     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count++].color=color;
+     v[count].x=x0;v[count].y=y0;v[count].z=0;v[count++].color=color;
+     v[count].x=x1;v[count].y=y1;v[count].z=0;v[count++].color=color;
+     v[count].x=x0;v[count].y=y1;v[count].z=0;v[count++].color=color;
     }
    }
    if(count)m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,count/3,v,sizeof(LitVertex));
