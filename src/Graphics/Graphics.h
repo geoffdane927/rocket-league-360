@@ -1,0 +1,44 @@
+#ifndef RL360_GRAPHICS_H
+#define RL360_GRAPHICS_H
+
+#include <xtl.h>
+#include <d3d9.h>
+#include <d3dx9.h>
+
+class Graphics
+{
+public:
+    Graphics();
+    ~Graphics();
+
+    bool Initialize();
+    void Shutdown();
+
+    void BeginFrame(D3DCOLOR clearColor);
+    void EndFrame();
+
+    void SetCamera(const D3DXVECTOR3& eye,
+                   const D3DXVECTOR3& target,
+                   float fieldOfView,
+                   float nearClip,
+                   float farClip);
+
+    void DrawFloor(float halfWidth, float halfDepth, D3DCOLOR color);
+    void DrawCube(float x, float y, float z,
+                  float width, float height, float depth,
+                  D3DCOLOR color);
+
+    bool IsReady() const;
+
+private:
+    LPDIRECT3D9 m_d3d;
+    LPDIRECT3DDEVICE9 m_device;
+    D3DXMATRIX m_view;
+    D3DXMATRIX m_projection;
+    bool m_sceneOpen;
+
+    Graphics(const Graphics&);
+    Graphics& operator=(const Graphics&);
+};
+
+#endif
