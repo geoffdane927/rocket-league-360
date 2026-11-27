@@ -22,7 +22,7 @@ bool Graphics::Initialize()
 }
 void Graphics::Shutdown(){if(m_sceneOpen&&m_device){m_device->EndScene();m_sceneOpen=false;}if(m_device){m_device->Release();m_device=0;}if(m_d3d){m_d3d->Release();m_d3d=0;}}
 bool Graphics::IsReady()const{return m_device!=0;}
-void Graphics::SetCamera(const D3DXVECTOR3&e,const D3DXVECTOR3&t,float f,float n,float z){D3DXVECTOR3 up(0,1,0);D3DXMatrixLookAtLH(&m_view,&e,&t,&up);D3DXMatrixPerspectiveFovLH(&m_projection,f,16.0f/9.0f,n,z);if(m_device){m_device->SetTransform(D3DTS_VIEW,&m_view);m_device->SetTransform(D3DTS_PROJECTION,&m_projection);}}
+void Graphics::SetCamera(const D3DXVECTOR3&e,const D3DXVECTOR3&t,const D3DXVECTOR3&up,float f,float n,float z){D3DXVECTOR3 cameraUp=up;D3DXMatrixLookAtLH(&m_view,&e,&t,&cameraUp);D3DXMatrixPerspectiveFovLH(&m_projection,f,16.0f/9.0f,n,z);if(m_device){m_device->SetTransform(D3DTS_VIEW,&m_view);m_device->SetTransform(D3DTS_PROJECTION,&m_projection);}}
 void Graphics::BeginFrame(D3DCOLOR c){if(!m_device)return;m_device->Clear(0,0,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,c,1,0);if(SUCCEEDED(m_device->BeginScene())){m_sceneOpen=true;m_device->SetTransform(D3DTS_VIEW,&m_view);m_device->SetTransform(D3DTS_PROJECTION,&m_projection);m_device->SetFVF(RL360_FVF);}}
 void Graphics::EndFrame(){if(!m_device)return;if(m_sceneOpen){m_device->EndScene();m_sceneOpen=false;}m_device->Present(0,0,0,0);}
 void Graphics::DrawFloor(float w,float d,D3DCOLOR c){if(!m_device||!m_sceneOpen)return;LitVertex v[6]={{-w,0,-d,c},{-w,0,d,c},{w,0,d,c},{-w,0,-d,c},{w,0,d,c},{w,0,-d,c}};D3DXMATRIX world;D3DXMatrixIdentity(&world);m_device->SetTransform(D3DTS_WORLD,&world);m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,2,v,sizeof(LitVertex));}
