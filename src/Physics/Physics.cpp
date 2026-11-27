@@ -130,9 +130,18 @@ void Physics::ResolveArena(float dt){
   SetVel(c.position,c.previousPosition,cv,dt);
  }else{c.grounded=false;c.wallDriving=false;c.contactNormal=RLVector3(0,0,0);}
  RLVector3 bv=Vel(m_ball.position,m_ball.previousPosition,dt);float bx=FIELD_X-BALL_RADIUS;
- if(m_ball.position.x < -bx||m_ball.position.x>bx){m_ball.position.x=Clamp(m_ball.position.x,-bx,bx);bv.x=-bv.x*BALL_WALL_RESTITUTION;bv.y*=.55f;bv.z*=.82f;}
+ if(m_ball.position.x < -bx||m_ball.position.x>bx){
+  m_ball.position.x=Clamp(m_ball.position.x,-bx,bx);
+  bv.x=-bv.x*BALL_WALL_RESTITUTION;
+  // Dampen upward carry on impact so a wall hit does not keep the ball aloft.
+  bv.y*=bv.y>0?.20f:.70f;bv.z*=.82f;
+ }
  bool bg=Abs(m_ball.position.x)<GOAL_W-BALL_RADIUS&&m_ball.position.y<GOAL_H-BALL_RADIUS;
- if(!bg&&(m_ball.position.z < -FIELD_Z+BALL_RADIUS||m_ball.position.z>FIELD_Z-BALL_RADIUS)){m_ball.position.z=Clamp(m_ball.position.z,-FIELD_Z+BALL_RADIUS,FIELD_Z-BALL_RADIUS);bv.z=-bv.z*BALL_WALL_RESTITUTION;bv.x*=.82f;bv.y*=.55f;}
+ if(!bg&&(m_ball.position.z < -FIELD_Z+BALL_RADIUS||m_ball.position.z>FIELD_Z-BALL_RADIUS)){
+  m_ball.position.z=Clamp(m_ball.position.z,-FIELD_Z+BALL_RADIUS,FIELD_Z-BALL_RADIUS);
+  bv.z=-bv.z*BALL_WALL_RESTITUTION;bv.x*=.82f;
+  bv.y*=bv.y>0?.20f:.70f;
+ }
  if(bg){float back=FIELD_Z+GOAL_D-BALL_RADIUS;if(m_ball.position.z < -back||m_ball.position.z>back){m_ball.position.z=Clamp(m_ball.position.z,-back,back);bv.z=-bv.z*BALL_RESTITUTION;}}
  if(m_ball.position.y<93.15f){m_ball.position.y=93.15f;if(bv.y<0)bv.y=-bv.y*BALL_RESTITUTION;if(Abs(bv.y)<25)bv.y=0;float groundDrag=(float)exp(-BALL_ROLLING_DRAG*dt);bv.x*=groundDrag;bv.z*=groundDrag;float rollBlend=Clamp(8.0f*dt,0,1);RLVector3 rolling=Mul(Cross(RLVector3(0,1,0),RLVector3(bv.x,0,bv.z)),1.0f/BALL_RADIUS);m_ball.angularVelocity=Add(Mul(m_ball.angularVelocity,1-rollBlend),Mul(rolling,rollBlend));}
  if(m_ball.position.y>WALL_TOP-BALL_RADIUS){m_ball.position.y=WALL_TOP-BALL_RADIUS;if(bv.y>0)bv.y=-bv.y*BALL_RESTITUTION;}SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
@@ -176,32 +185,33 @@ void Physics::ResolveCarBall(float dt){
  RLVector3 n;
  if(len>.001f)n=Mul(d,1/len);else{RLVector3 centerDelta=Sub(m_ball.position,m_car.position);n=Len(centerDelta)>.001f?Norm(centerDelta):m_car.forward;}
  RLVector3 cv=Vel(m_car.position,m_car.previousPosition,dt),bv=Vel(m_ball.position,m_ball.previousPosition,dt);
- float closing=Dot(Sub(bv,cv),n);
- // Correct overlap without turning the positional correction into artificial velocity.
+ // Correct overlap without turning positional correction into artificial velocity.
  m_ball.position=Add(m_ball.position,Mul(n,BALL_RADIUS-len+.02f));
  RLVector3 carArm=Add(Add(Mul(m_car.right,qx),Mul(m_car.up,qy+HITBOX_OFFSET_UP)),Mul(m_car.forward,qz+HITBOX_OFFSET_FORWARD));
+ RLVector3 ballArm=Mul(n,-BALL_RADIUS);
+ RLVector3 carOmega=Add(Add(Mul(m_car.right,m_car.angularVelocity.x),Mul(m_car.up,m_car.angularVelocity.y)),Mul(m_car.forward,m_car.angularVelocity.z));
+ RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,ballArm));
+ RLVector3 carSurfaceVelocity=Add(cv,Cross(carOmega,carArm));
+ // Resolve the normal impulse from velocity at the actual contact point.
+ RLVector3 relativeContactVelocity=Sub(ballSurfaceVelocity,carSurfaceVelocity);
+ float closing=Dot(relativeContactVelocity,n);
  float ix=CAR_MASS*(120.507f*120.507f+38.6591f*38.6591f)/12.0f;
  float iy=CAR_MASS*(120.507f*120.507f+86.6994f*86.6994f)/12.0f;
  float iz=CAR_MASS*(86.6994f*86.6994f+38.6591f*38.6591f)/12.0f;
- if(closing<0){
+ if(closing<-.01f){
   RLVector3 nTorque=Cross(carArm,n);
   RLVector3 nAng=Add(Add(Mul(m_car.right,Dot(nTorque,m_car.right)/ix),Mul(m_car.up,Dot(nTorque,m_car.up)/iy)),Mul(m_car.forward,Dot(nTorque,m_car.forward)/iz));
   float rotationalMass=Dot(Cross(nAng,carArm),n);
   float invMass=1/CAR_MASS+1/BALL_MASS+rotationalMass;
   float j=-(1+CARBALL_RESTITUTION)*closing/invMass;
-  // Guard against pathological contact geometry; the limit still scales with approach speed.
   j=Clamp(j,0.0f,Abs(closing)*BALL_MASS*1.25f);
-  RLVector3 ballArm=Mul(n,-BALL_RADIUS);
-  RLVector3 carOmega=Add(Add(Mul(m_car.right,m_car.angularVelocity.x),Mul(m_car.up,m_car.angularVelocity.y)),Mul(m_car.forward,m_car.angularVelocity.z));
-  RLVector3 ballSurfaceVelocity=Add(bv,Cross(m_ball.angularVelocity,ballArm));
-  RLVector3 carSurfaceVelocity=Add(cv,Cross(carOmega,carArm));
-  RLVector3 relativeContactVelocity=Sub(ballSurfaceVelocity,carSurfaceVelocity);
-  RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,Dot(relativeContactVelocity,n)));
+  RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,closing));
   RLVector3 impulse=Mul(n,j);cv=Sub(cv,Mul(impulse,1/CAR_MASS));bv=Add(bv,Mul(impulse,1/BALL_MASS));
   RLVector3 carTorque=Cross(carArm,Mul(impulse,-1.0f));
   m_car.angularVelocity.x+=Dot(carTorque,m_car.right)/ix;
   m_car.angularVelocity.y+=Dot(carTorque,m_car.up)/iy;
   m_car.angularVelocity.z+=Dot(carTorque,m_car.forward)/iz;
+  Limit(m_car.angularVelocity,5.5f);
   m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,impulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));
   float tl=Len(tangent);
   if(tl>.001f){
