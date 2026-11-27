@@ -23,15 +23,17 @@ static CarInput ReadController(const XINPUT_STATE&s)
  return i;
 }
 static D3DXVECTOR3 V(const RLVector3&v){return D3DXVECTOR3(v.x,v.y,v.z);}
-static void DrawWorld(Graphics&g,Arena&arena,const Physics&physics,ScreenState screen,bool ballCam)
+static void DrawWorld(Graphics&g,Arena&arena,const Physics&physics,ScreenState screen,bool ballCam,float cameraYaw,float cameraPitch)
 {
  const CarBody&c=physics.GetCar();const BallBody&b=physics.GetBall();
  D3DXVECTOR3 f=V(c.forward),u=V(c.up),r=V(c.right),eye,target;
  if(screen==SCREEN_MENU||screen==SCREEN_CONTROLS){
   eye=D3DXVECTOR3(0,1450,-9400);target=D3DXVECTOR3(0,350,0);u=D3DXVECTOR3(0,1,0);
  }else{
-  eye=D3DXVECTOR3(c.position.x-f.x*330+u.x*155,c.position.y-f.y*330+u.y*155,c.position.z-f.z*330+u.z*155);
-  if(ballCam)target=V(b.position);else target=D3DXVECTOR3(c.position.x+f.x*150,c.position.y+f.y*150,c.position.z+f.z*150);
+  float cy=(float)cos(cameraYaw),sy=(float)sin(cameraYaw);
+  D3DXVECTOR3 camForward(f.x*cy+r.x*sy,f.y*cy+r.y*sy,f.z*cy+r.z*sy);
+  eye=D3DXVECTOR3(c.position.x-camForward.x*330+u.x*(155+cameraPitch*150),c.position.y-camForward.y*330+u.y*(155+cameraPitch*150),c.position.z-camForward.z*330+u.z*(155+cameraPitch*150));
+  if(ballCam)target=V(b.position);else target=D3DXVECTOR3(c.position.x+camForward.x*150+u.x*cameraPitch*120,c.position.y+camForward.y*150+u.y*cameraPitch*120,c.position.z+camForward.z*150+u.z*cameraPitch*120);
  }
  g.SetCamera(eye,target,u,PI*.48f,1,18000);
  g.BeginFrame(D3DCOLOR_XRGB(105,165,210));arena.Draw(g,physics);
@@ -55,8 +57,8 @@ static void DrawControls(Graphics&g)
  const D3DCOLOR white=D3DCOLOR_XRGB(240,245,250),gold=D3DCOLOR_XRGB(255,190,55);
  g.DrawRect(240,75,800,570,D3DCOLOR_ARGB(230,5,12,24));
  g.DrawText("CONTROLS",500,125,5,gold);
- const char*lines[8]={"RT THROTTLE","LT BRAKE / REVERSE","LEFT STICK STEER / AIR PITCH / YAW","B BOOST","A JUMP / DOUBLE JUMP / DODGE","LB AIR ROLL / POWERSLIDE","X POWERSLIDE","Y TOGGLE BALL CAM"};
- for(int n=0;n<8;++n)g.DrawText(lines[n],330,205+n*43,2,white);
+ const char*lines[9]={"RT THROTTLE","LT BRAKE / REVERSE","LEFT STICK STEER / AIR PITCH / YAW","B BOOST","A JUMP / DOUBLE JUMP / DODGE","LB AIR ROLL / POWERSLIDE","X POWERSLIDE","Y TOGGLE BALL CAM","RIGHT STICK CAMERA LOOK"};
+ for(int n=0;n<9;++n)g.DrawText(lines[n],330,195+n*39,2,white);
  g.DrawText("B BACK TO MAIN MENU",390,590,2,gold);
 }
 static void DrawPause(Graphics&g,int selected)
@@ -71,7 +73,7 @@ static void DrawPause(Graphics&g,int selected)
 int main()
 {
  Graphics graphics;if(!graphics.Initialize())return -1;
- Physics physics;Arena arena;ScreenState screen=SCREEN_MENU;int selection=0;bool ballCam=true;
+ Physics physics;Arena arena;ScreenState screen=SCREEN_MENU;int selection=0;bool ballCam=true;float cameraYaw=0,cameraPitch=0;
  DWORD last=GetTickCount();float accumulator=0;XINPUT_STATE previous;ZeroMemory(&previous,sizeof(previous));
  for(;;){
   DWORD now=GetTickCount();float elapsed=(float)(now-last)*.001f;last=now;if(elapsed>.1f)elapsed=.1f;
@@ -95,10 +97,15 @@ int main()
   }
   if(screen==SCREEN_PRACTICE&&!enteredPractice){
    if(toggleBallCam)ballCam=!ballCam;
+   float rx=Dead((float)state.Gamepad.sThumbRX/32767.0f),ry=Dead((float)state.Gamepad.sThumbRY/32767.0f);
+   if(rx!=0)cameraYaw+=rx*elapsed*1.8f;else cameraYaw*=(float)exp(-2.5f*elapsed);
+   if(ry!=0)cameraPitch+=ry*elapsed*1.3f;else cameraPitch*=(float)exp(-2.5f*elapsed);
+   if(cameraYaw>1.5f)cameraYaw=1.5f;if(cameraYaw< -1.5f)cameraYaw=-1.5f;
+   if(cameraPitch>.8f)cameraPitch=.8f;if(cameraPitch<-.8f)cameraPitch=-.8f;
    accumulator+=elapsed;CarInput input=ReadController(state);
    while(accumulator>=FIXED_DT){physics.Step(FIXED_DT,input);accumulator-=FIXED_DT;}
   }
-  DrawWorld(graphics,arena,physics,screen,ballCam);
+  DrawWorld(graphics,arena,physics,screen,ballCam,cameraYaw,cameraPitch);
   if(screen==SCREEN_MENU)DrawMenu(graphics,selection);
   else if(screen==SCREEN_CONTROLS)DrawControls(graphics);
   else if(screen==SCREEN_PAUSE)DrawPause(graphics,selection);
