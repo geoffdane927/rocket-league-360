@@ -82,18 +82,18 @@ int main()
   bool accept=Pressed(state,previous,XINPUT_GAMEPAD_A);
   bool back=Pressed(state,previous,XINPUT_GAMEPAD_B);
   bool start=Pressed(state,previous,XINPUT_GAMEPAD_START);
-  bool toggleBallCam=Pressed(state,previous,XINPUT_GAMEPAD_Y);
+  bool toggleBallCam=Pressed(state,previous,XINPUT_GAMEPAD_Y);bool enteredPractice=false;
   if(screen==SCREEN_MENU){
    if(up)selection=(selection+2)%3;if(down)selection=(selection+1)%3;
-   if(accept){if(selection==0){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;}else if(selection==1){screen=SCREEN_CONTROLS;}else{graphics.Shutdown();return 0;}}
+   if(accept){if(selection==0){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;enteredPractice=true;}else if(selection==1){screen=SCREEN_CONTROLS;}else{graphics.Shutdown();return 0;}}
   }else if(screen==SCREEN_CONTROLS){if(back||start){screen=SCREEN_MENU;selection=0;}}
   else if(screen==SCREEN_PRACTICE){if(start){screen=SCREEN_PAUSE;selection=0;accumulator=0;}}
   else if(screen==SCREEN_PAUSE){
    if(up)selection=(selection+2)%3;if(down)selection=(selection+1)%3;
    if(back||start){screen=SCREEN_PRACTICE;accumulator=0;}
-   else if(accept){if(selection==0){screen=SCREEN_PRACTICE;accumulator=0;}else if(selection==1){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;}else{physics.Reset();screen=SCREEN_MENU;selection=0;accumulator=0;}}
+   else if(accept){if(selection==0){screen=SCREEN_PRACTICE;accumulator=0;enteredPractice=true;}else if(selection==1){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;enteredPractice=true;}else{physics.Reset();screen=SCREEN_MENU;selection=0;accumulator=0;}}
   }
-  if(screen==SCREEN_PRACTICE){
+  if(screen==SCREEN_PRACTICE&&!enteredPractice){
    if(toggleBallCam)ballCam=!ballCam;
    accumulator+=elapsed;CarInput input=ReadController(state);
    while(accumulator>=FIXED_DT){physics.Step(FIXED_DT,input);accumulator-=FIXED_DT;}
