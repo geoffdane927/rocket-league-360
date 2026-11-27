@@ -6,11 +6,11 @@ An Xbox 360 Rocket League demake prototype using a compact Direct3D renderer and
 
 - Direct3D 9 graphics wrapper with cube, yaw-rotated cube and low-poly sphere drawing.
 - 120 Hz fixed-step position-Verlet translation, separate from 60 Hz presentation.
-- Xbox 360 controller input: RT accelerate, LT reverse, left stick steer, B boost, A jump, X handbrake.
+- Xbox 360 controller input mapped to Rocket League-style defaults: RT throttle, LT brake/reverse, left stick steering and aerial pitch/yaw, B boost, A jump/dodge, LB air roll/powerslide, X powerslide, Y ball cam, right-stick camera look.
 - Octane hitbox-sized car prism and a ball with gravity, drag, bounce and car-contact impulse.
 - Arena map with painted field markings, side/end walls and recessed blue/orange goals.
 - Practice loop: score by sending the ball fully into either goal; the play pauses for 1.5 seconds, then resets the car and ball for another attempt.
-- Ground throttle now distinguishes coasting, braking and reverse acceleration; off-centre car/ball hits now transfer angular momentum and tangential impulse.
+- Ground throttle, steering and powerslide curves follow RocketSim reference curves; jump/flip timing and speed-scaled dodge are closer to Rocket League. Off-centre car/ball hits transfer angular momentum and tangential impulse.
 - Chase camera follows behind and above the car; Y toggles ball cam.
 - Main menu with Practice, Controls and Quit; in-game pause menu supports Resume, Restart Practice and Main Menu.
 - Practice HUD tracks goals and boost; the car and ball reset after each scored goal.
