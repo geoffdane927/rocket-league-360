@@ -3,7 +3,6 @@
 #include "World/Arena.h"
 #include <math.h>
 #include <stdio.h>
-#include <xinput.h>
 
 static const float FIXED_DT=1.0f/120.0f,PI=3.14159265358979323846f;
 enum ScreenState { SCREEN_MENU,SCREEN_CONTROLS,SCREEN_PRACTICE,SCREEN_PAUSE };
