@@ -1,121 +1,94 @@
 ROCKET LEAGUE 360 — PHYSICS REFERENCE
 ======================================
 
-Status: REFERENCE TARGETS, NOT YET IMPLEMENTED OR VERIFIED IN THIS DEMake.
-The values below are extracted/reported Rocket League values and common
-community reference values. The original game's full simulation also depends
-on curves, collision code, contact solving, damping, and timing. Matching this
-file alone will NOT produce bit-exact Rocket League physics.
+This file distinguishes reference values from prototype tuning. The current
+implementation is Rocket League-inspired, not bit-exact Psyonix physics.
 
 UNITS
 -----
-Rocket League / Unreal units are centimetres (1 uu = 1 cm).
-Velocities are uu/s. Gravity is uu/s^2.
-Mass values are game-specific relative values, not kilograms.
-Some force/impulse values are engine-specific scales; do not treat them as SI.
+1 uu = 1 cm. Position is uu, velocity uu/s, acceleration uu/s^2.
+Mass values are game-specific relative units, not kilograms.
 
-WORLD
+WORLD AND BALL
+--------------
+Gravity                           650 uu/s^2 downward
+Ball mass                         30
+Ball collision radius             91.25 uu
+Ball maximum speed                6000 uu/s
+Ball maximum angular speed        6 rad/s (not yet simulated)
+Ball restitution                  0.60
+Ball drag coefficient             0.03056 (exponential linear drag)
+Ground bounce restitution         0.18 (prototype tuning)
+Ball resting centre height        91.25 uu
+
+CAR
+---
+Car mass                          180
+Octane hitbox length              118.01 uu (forward / Z)
+Octane hitbox width               84.20 uu (sideways / X)
+Octane hitbox height              36.16 uu (vertical / Y)
+Octane hitbox centre offset       13.88 uu forward, 20.75 uu upward
+Maximum speed                     2300 uu/s
+Maximum non-boost speed           1410 uu/s (reference)
+Prototype drive acceleration      1600 uu/s^2 (tuning value)
+Prototype reverse acceleration    900 uu/s^2
+Prototype boost acceleration      991.7 uu/s^2 (178500 / 180)
+Boost consumption                0.333 normalized units/s
+Initial boost                     0.333
+Maximum boost                     1.0
+Jump initial impulse              52500 source scale; prototype converts by mass
+Sustained jump force              262500 source scale for up to 0.2 s
+
+ARENA
 -----
-Gravity (normal)                 650 uu/s^2 downward
-Supersonic threshold             2,200 uu/s
-Match clock                      300 seconds
-Warmup                           3 seconds
+Field half-width                  4096 uu
+Field half-length                 5120 uu
+Wall height                       2048 uu
+Goal half-width                   893 uu
+Goal height                       642 uu
+Goal depth                        880 uu
 
-BALL
-----
-Mass                             30 (game mass units)
-Collision radius                 91.25 uu (common physics reference)
-Visual radius                    95 uu (source database visual value)
-Maximum linear speed             6,000 uu/s
-Maximum angular speed            6 rad/s
-Resting height                   about 93.15 uu
-Restitution                      about 0.60 (community reference)
-Drag coefficient                 about 0.03056 (community estimate)
-Car-contact friction              2 (source configuration value)
+INTEGRATION AND COLLISION
+-------------------------
+* Translation uses fixed-step position Verlet:
+    x(next) = x(now) + (x(now)-x(previous))*damping + acceleration*dt^2
+  Velocity is reconstructed as (x(now)-x(previous))/dt.
+* Simulation runs at 120 Hz, independent of rendering.
+* Car uses a grounded vehicle approximation: forward drive, speed-sensitive
+  steering, lateral tyre grip, handbrake grip reduction and boost acceleration.
+* Airborne car and ball use gravity. Ball uses exponential linear drag.
+* Ball impacts use sphere-vs-oriented-box contact and a normal impulse based
+  on the 180:30 mass ratio and 0.60 restitution.
+* Ball bounces from floor, side boundaries, ceiling and the goal tunnel.
+* Arena geometry includes a flat pitch, perimeter walls, field markings,
+  goal openings and recessed goal tunnels.
+* Current limits: the car stays on the flat floor; it cannot drive on curved
+  walls or ceiling. There is no wheel suspension, four tyre contact patches,
+  rotational rigid-body solver, air roll, dodge/flip or exact ball contact curve.
+* Arena collision boundaries are simplified axis-aligned planes, not the
+  original arena's curved corner and ramp collision mesh.
 
-CAR — OCTANE HITBOX
-------------------
-Length                           118.01 uu (longitudinal)
-Width                            84.20 uu (lateral)
-Height                           36.16 uu
-Hitbox center offset              13.88 uu forward, 20.75 uu upward
+CONTROLS (Xbox controller)
+--------------------------
+Right trigger: accelerate
+Left trigger: reverse
+Left stick: steer
+B: boost
+A: jump
+X: handbrake / reduced lateral grip
 
-The demo renders the collision box as a plain rectangular prism with these
-exact dimensions. For this prototype, the prism is centered on the car's
-hitbox origin; the offset is retained for later body/model alignment.
+ACCURACY NOTE
+-------------
+This is a physically motivated first playable prototype, not a claim of
+Rocket League-equivalent handling. Exact handling needs measured throttle and
+boost curves, steering curves, wheel contact geometry, rotational inertia,
+the car hitbox offset, dodge/flip impulses, curved wall collision, and the
+game's detailed ball/car contact response. Values labelled prototype tuning
+are starting values to calibrate on-console, not extracted constants.
 
-CAR — SHARED BODY VALUES
-------------------------
-Mass                             180 (game mass units)
-Maximum linear speed             2,300 uu/s
-Maximum angular speed            5.5 rad/s
-Throttle force                   12,000 (source configuration value)
-
-BOOST
------
-Maximum boost                     1.0 (source config uses normalized 0..1)
-Starting boost                    0.333
-Consumption rate                  0.333 per second
-Boost force                       178,500 (source configuration scale)
-Minimum boost activation time     0.1 seconds
-
-JUMP
-----
-Jump impulse                      52,500 (source configuration scale)
-Jump force                        262,500 (source configuration scale)
-Jump force duration               0.2 seconds
-Minimum jump duration             0.025 seconds
-Double-jump impulse scale          1.0
-
-DODGE / FLIP
-------------
-Forward dodge impulse             90,000 (source configuration scale)
-Side dodge impulse                90,000 (source configuration scale)
-Backward dodge impulse            96,000 (source configuration scale)
-Forward dodge torque              224 (source configuration scale)
-Side dodge torque                 260 (source configuration scale)
-Dodge torque duration             0.65 seconds
-Dodge input threshold             0.5
-
-AIR CONTROL
------------
-Air pitch torque                  130 (source configuration scale)
-Air yaw torque                    95 (source configuration scale)
-Air roll torque                   400 (source configuration scale)
-Air damping                       30 / 20 / 50 (pitch / yaw / roll)
-Air control sensitivity           1.0
-
-IMPLEMENTATION NOTES
---------------------
-* Octane hitbox dimensions are 118.01 (length) x 84.20 (width) x 36.16
-  (height) uu. In the demo, length runs along +Z, width along X, and height
-  along Y. The car is drawn as a solid rectangular prism, not a detailed model.
-* Use a fixed simulation timestep (start with 1/120 s) and render independently.
-* Clamp car and ball speeds to their configured maxima after integration.
-* Apply gravity to airborne cars and the ball; ground contact cancels downward
-  motion through the collision solver.
-* Boost is a force/acceleration mechanic in the simulation, not an instant
-  velocity assignment. Calibrate against measured acceleration.
-* Jump has a sustained-force window in addition to its initial impulse.
-* Dodge requires directional input and a time-limited torque/impulse response.
-* The six car hitbox presets differ. Do not assume every body uses the Octane box.
-* Ball drag, restitution, friction, and car-contact push curves need dedicated
-  implementation and calibration; the listed constants are not a full solver.
-
-SOURCES
--------
-Rocket League Source Database (configuration values extracted from game files):
+REFERENCE SOURCES
+-----------------
 https://rl.source.gs/physics/
-
-RLGym common values (gravity, masses, speed caps, hitbox IDs):
 https://github.com/RLGym/rlgym/blob/main/rlgym/rocket_league/common_values.py
-
-RLBot useful game values (units, ball and car reference values):
 https://wiki.rlbot.org/v5/botmaking/useful-game-values/
-
-RocketSim constants (independent implementation reference):
 https://github.com/ZealanL/RocketSim/blob/main/src/RLConst.h
-
-Important: source databases may report a visual ball radius of 95 while
-physics-oriented references use a collision radius around 91.25. Keep visual
-mesh size and collision shape separate.
