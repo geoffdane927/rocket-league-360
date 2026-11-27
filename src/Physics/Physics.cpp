@@ -2,7 +2,7 @@
 #include <math.h>
 static const float PI=3.14159265358979323846f,GRAVITY=650,CAR_MASS=180,BALL_MASS=30,BALL_RADIUS=91.25f;
 static const float HL=59.005f,HW=42.10f,HH=18.08f,FIELD_X=4096,FIELD_Z=5120,WALL_TOP=2048,GOAL_W=893,GOAL_H=642,GOAL_D=880;
-static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=6000,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;
+static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=6000,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;\nstatic const float COAST_DECEL=525.0f,BRAKE_DECEL=3500.0f;
 static float Clamp(float x,float a,float b){return x<a?a:(x>b?b:x);} static float Abs(float x){return (float)fabs(x);} static float Dot(const RLVector3&a,const RLVector3&b){return a.x*b.x+a.y*b.y+a.z*b.z;} static float Len(const RLVector3&v){return (float)sqrt(Dot(v,v));}
 static RLVector3 Add(const RLVector3&a,const RLVector3&b){return RLVector3(a.x+b.x,a.y+b.y,a.z+b.z);} static RLVector3 Sub(const RLVector3&a,const RLVector3&b){return RLVector3(a.x-b.x,a.y-b.y,a.z-b.z);} static RLVector3 Mul(const RLVector3&v,float s){return RLVector3(v.x*s,v.y*s,v.z*s);} static RLVector3 Cross(const RLVector3&a,const RLVector3&b){return RLVector3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);} static RLVector3 Norm(const RLVector3&v){float l=Len(v);return l>.0001f?Mul(v,1/l):RLVector3(0,1,0);}
 static RLVector3 Vel(const RLVector3&p,const RLVector3&o,float dt){return Mul(Sub(p,o),1/dt);} static void SetVel(RLVector3&p,RLVector3&o,const RLVector3&v,float dt){o=Sub(p,Mul(v,dt));} static void Limit(RLVector3&v,float cap){float s=Len(v);if(s>cap)v=Mul(v,cap/s);} static float Lerp(float a,float b,float t){return a+(b-a)*t;}
@@ -29,7 +29,7 @@ void Physics::IntegrateCar(float dt,const CarInput&i){
   if(i.boost&&c.boostAmount>0){a=Add(a,Mul(c.forward,BOOST_GROUND));c.boostAmount=Clamp(c.boostAmount-BOOST_USE*dt,0,1);}
   RLVector3 gravity(0,-GRAVITY,0);gravity=Sub(gravity,Mul(c.contactNormal,Dot(gravity,c.contactNormal)));a=Add(a,gravity);
   a=Sub(a,Mul(c.contactNormal,Dot(a,c.contactNormal)));
-  if(i.throttle==0){float drag=Clamp((i.handbrake?1:.15f)*dt,0,1);v=Sub(v,Mul(c.forward,Dot(v,c.forward)*drag));}
+  if(i.handbrake){float longGrip=Clamp(.9f*dt,0,1);v=Sub(v,Mul(c.forward,Dot(v,c.forward)*longGrip));}
   SetVel(c.position,c.previousPosition,v,dt);
   RLVector3 next=Add(c.position,Add(Sub(c.position,c.previousPosition),Mul(a,dt*dt)));c.previousPosition=c.position;c.position=next;
   v=Vel(c.position,c.previousPosition,dt);Limit(v,CAR_MAX_SPEED);SetVel(c.position,c.previousPosition,v,dt);
