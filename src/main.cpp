@@ -93,6 +93,7 @@ int main()
    else if(accept){if(selection==0){screen=SCREEN_PRACTICE;accumulator=0;}else if(selection==1){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;}else{physics.Reset();screen=SCREEN_MENU;selection=0;accumulator=0;}}
   }
   if(screen==SCREEN_PRACTICE){
+   if(toggleBallCam)ballCam=!ballCam;
    accumulator+=elapsed;CarInput input=ReadController(state);
    while(accumulator>=FIXED_DT){physics.Step(FIXED_DT,input);accumulator-=FIXED_DT;}
   }
