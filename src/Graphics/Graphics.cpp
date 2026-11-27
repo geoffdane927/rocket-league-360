@@ -17,7 +17,7 @@ static bool CreateColorShaders(LPDIRECT3DDEVICE9 device,
 {
     ID3DXBuffer* code=0; ID3DXBuffer* errors=0;
     HRESULT hr=D3DXCompileShader(g_vertexShaderSource,(UINT)strlen(g_vertexShaderSource),
-        0,0,"main","vs_3_0",0,&code,&errors,0);
+        0,0,"main","vs_2_0",0,&code,&errors,0);
     if(errors){errors->Release();errors=0;}
     if(FAILED(hr)||!code)return false;
     hr=device->CreateVertexShader((const DWORD*)code->GetBufferPointer(),vertexShader);
@@ -25,7 +25,7 @@ static bool CreateColorShaders(LPDIRECT3DDEVICE9 device,
     if(FAILED(hr))return false;
 
     hr=D3DXCompileShader(g_pixelShaderSource,(UINT)strlen(g_pixelShaderSource),
-        0,0,"main","ps_3_0",0,&code,&errors,0);
+        0,0,"main","ps_2_0",0,&code,&errors,0);
     if(errors){errors->Release();errors=0;}
     if(FAILED(hr)||!code)return false;
     hr=device->CreatePixelShader((const DWORD*)code->GetBufferPointer(),pixelShader);
