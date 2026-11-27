@@ -48,14 +48,14 @@ static void DrawMenu(Graphics&g,int selected)
  g.DrawText("PRACTICE MODE",500,260,2,gold);
  const char*items[3]={"PRACTICE","CONTROLS","QUIT"};
  for(int n=0;n<3;++n){int y=340+n*65;if(n==selected)g.DrawRect(475,y-12,330,48,D3DCOLOR_ARGB(210,35,70,105));g.DrawText(items[n],520,y,4,n==selected?gold:white);}
- g.DrawText("A SELECT    D-PAD MOVE",430,535,2,white);
+ g.DrawText("A SELECT    D-PAD / STICK MOVE",390,535,2,white);
 }
 static void DrawControls(Graphics&g)
 {
  const D3DCOLOR white=D3DCOLOR_XRGB(240,245,250),gold=D3DCOLOR_XRGB(255,190,55);
  g.DrawRect(240,75,800,570,D3DCOLOR_ARGB(230,5,12,24));
  g.DrawText("CONTROLS",500,125,5,gold);
- const char*lines[8]={"RT THROTTLE","LT BRAKE / REVERSE","LEFT STICK STEER / AIR PITCH","B BOOST","A JUMP / DOUBLE JUMP / DODGE","LB AIR ROLL / POWERSLIDE","X POWERSLIDE","Y TOGGLE BALL CAM"};
+ const char*lines[8]={"RT THROTTLE","LT BRAKE / REVERSE","LEFT STICK STEER / AIR PITCH / YAW","B BOOST","A JUMP / DOUBLE JUMP / DODGE","LB AIR ROLL / POWERSLIDE","X POWERSLIDE","Y TOGGLE BALL CAM"};
  for(int n=0;n<8;++n)g.DrawText(lines[n],330,205+n*43,2,white);
  g.DrawText("B BACK TO MAIN MENU",390,590,2,gold);
 }
@@ -76,8 +76,9 @@ int main()
  for(;;){
   DWORD now=GetTickCount();float elapsed=(float)(now-last)*.001f;last=now;if(elapsed>.1f)elapsed=.1f;
   XINPUT_STATE state;ZeroMemory(&state,sizeof(state));XInputGetState(0,&state);
-  bool up=Pressed(state,previous,XINPUT_GAMEPAD_DPAD_UP);
-  bool down=Pressed(state,previous,XINPUT_GAMEPAD_DPAD_DOWN);
+  float menuStick=Dead((float)state.Gamepad.sThumbLY/32767.0f),oldMenuStick=Dead((float)previous.Gamepad.sThumbLY/32767.0f);
+  bool up=Pressed(state,previous,XINPUT_GAMEPAD_DPAD_UP)||(menuStick>.55f&&oldMenuStick<=.55f);
+  bool down=Pressed(state,previous,XINPUT_GAMEPAD_DPAD_DOWN)||(menuStick<-.55f&&oldMenuStick>=-.55f);
   bool accept=Pressed(state,previous,XINPUT_GAMEPAD_A);
   bool back=Pressed(state,previous,XINPUT_GAMEPAD_B);
   bool start=Pressed(state,previous,XINPUT_GAMEPAD_START);
@@ -89,7 +90,7 @@ int main()
   else if(screen==SCREEN_PRACTICE){if(start){screen=SCREEN_PAUSE;selection=0;accumulator=0;}}
   else if(screen==SCREEN_PAUSE){
    if(up)selection=(selection+2)%3;if(down)selection=(selection+1)%3;
-   if(back){screen=SCREEN_PRACTICE;accumulator=0;}
+   if(back||start){screen=SCREEN_PRACTICE;accumulator=0;}
    else if(accept){if(selection==0){screen=SCREEN_PRACTICE;accumulator=0;}else if(selection==1){physics.Reset();screen=SCREEN_PRACTICE;accumulator=0;}else{physics.Reset();screen=SCREEN_MENU;selection=0;accumulator=0;}}
   }
   if(screen==SCREEN_PRACTICE){
