@@ -52,14 +52,13 @@ static void TransformAndDraw(LPDIRECT3DDEVICE9 device,LitVertex* vertices,
     }
     device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,vertexCount/3,vertices,sizeof(LitVertex));
 }
-#define RL360_FVF (D3DFVF_XYZ|D3DFVF_DIFFUSE)
 static const LitVertex g_cubeVertices[36]={
-{-0.5f,-0.5f,-0.5f,0},{-0.5f,0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{-0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{0.5f,-0.5f,-0.5f,0},
-{0.5f,-0.5f,0.5f,0},{0.5f,0.5f,0.5f,0},{-0.5f,0.5f,0.5f,0},{0.5f,-0.5f,0.5f,0},{-0.5f,0.5f,0.5f,0},{-0.5f,-0.5f,0.5f,0},
-{-0.5f,-0.5f,0.5f,0},{-0.5f,0.5f,0.5f,0},{-0.5f,0.5f,-0.5f,0},{-0.5f,-0.5f,0.5f,0},{-0.5f,0.5f,-0.5f,0},{-0.5f,-0.5f,-0.5f,0},
-{0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,-0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,-0.5f,0.5f,0},
-{-0.5f,0.5f,-0.5f,0},{-0.5f,0.5f,0.5f,0},{0.5f,0.5f,0.5f,0},{-0.5f,0.5f,-0.5f,0},{0.5f,0.5f,0.5f,0},{0.5f,0.5f,-0.5f,0},
-{-0.5f,-0.5f,0.5f,0},{-0.5f,-0.5f,-0.5f,0},{0.5f,-0.5f,-0.5f,0},{-0.5f,-0.5f,0.5f,0},{0.5f,-0.5f,-0.5f,0},{0.5f,-0.5f,0.5f,0}};
+{-0.5f,-0.5f,-0.5f,1,0},{-0.5f,0.5f,-0.5f,1,0},{0.5f,0.5f,-0.5f,1,0},{-0.5f,-0.5f,-0.5f,1,0},{0.5f,0.5f,-0.5f,1,0},{0.5f,-0.5f,-0.5f,1,0},
+{0.5f,-0.5f,0.5f,1,0},{0.5f,0.5f,0.5f,1,0},{-0.5f,0.5f,0.5f,1,0},{0.5f,-0.5f,0.5f,1,0},{-0.5f,0.5f,0.5f,1,0},{-0.5f,-0.5f,0.5f,1,0},
+{-0.5f,-0.5f,0.5f,1,0},{-0.5f,0.5f,0.5f,1,0},{-0.5f,0.5f,-0.5f,1,0},{-0.5f,-0.5f,0.5f,1,0},{-0.5f,0.5f,-0.5f,1,0},{-0.5f,-0.5f,-0.5f,1,0},
+{0.5f,-0.5f,-0.5f,1,0},{0.5f,0.5f,-0.5f,1,0},{0.5f,0.5f,0.5f,1,0},{0.5f,-0.5f,-0.5f,1,0},{0.5f,0.5f,0.5f,1,0},{0.5f,-0.5f,0.5f,1,0},
+{-0.5f,0.5f,-0.5f,1,0},{-0.5f,0.5f,0.5f,1,0},{0.5f,0.5f,0.5f,1,0},{-0.5f,0.5f,-0.5f,1,0},{0.5f,0.5f,0.5f,1,0},{0.5f,0.5f,-0.5f,1,0},
+{-0.5f,-0.5f,0.5f,1,0},{-0.5f,-0.5f,-0.5f,1,0},{0.5f,-0.5f,-0.5f,1,0},{-0.5f,-0.5f,0.5f,1,0},{0.5f,-0.5f,-0.5f,1,0},{0.5f,-0.5f,0.5f,1,0}};
 Graphics::Graphics():m_d3d(0),m_device(0),m_vertexShader(0),m_pixelShader(0),m_vertexDeclaration(0),m_sceneOpen(false){D3DXMatrixIdentity(&m_view);D3DXMatrixIdentity(&m_projection);}
 Graphics::~Graphics(){Shutdown();}
 bool Graphics::Initialize()
@@ -89,7 +88,7 @@ bool Graphics::IsReady()const{return m_device!=0;}
 void Graphics::SetCamera(const D3DXVECTOR3&e,const D3DXVECTOR3&t,const D3DXVECTOR3&up,float f,float n,float z){D3DXVECTOR3 cameraUp=up;D3DXMatrixLookAtLH(&m_view,&e,&t,&cameraUp);D3DXMatrixPerspectiveFovLH(&m_projection,f,16.0f/9.0f,n,z);}
 void Graphics::BeginFrame(D3DCOLOR c){if(!m_device)return;m_device->Clear(0,0,D3DCLEAR_TARGET|D3DCLEAR_ZBUFFER,c,1,0);if(SUCCEEDED(m_device->BeginScene())){m_sceneOpen=true;m_device->SetVertexDeclaration(m_vertexDeclaration);m_device->SetVertexShader(m_vertexShader);m_device->SetPixelShader(m_pixelShader);}}
 void Graphics::EndFrame(){if(!m_device)return;if(m_sceneOpen){m_device->EndScene();m_sceneOpen=false;}m_device->Present(0,0,0,0);}
-void Graphics::DrawFloor(float w,float d,D3DCOLOR c){if(!m_device||!m_sceneOpen)return;LitVertex v[6]={{-w,0,-d,c},{-w,0,d,c},{w,0,d,c},{-w,0,-d,c},{w,0,d,c},{w,0,-d,c}};D3DXMATRIX world;D3DXMatrixIdentity(&world);TransformAndDraw(m_device,v,6,world,m_view,m_projection);}
+void Graphics::DrawFloor(float w,float d,D3DCOLOR c){if(!m_device||!m_sceneOpen)return;LitVertex v[6]={{-w,0,-d,1,c},{-w,0,d,1,c},{w,0,d,1,c},{-w,0,-d,1,c},{w,0,d,1,c},{w,0,-d,1,c}};D3DXMATRIX world;D3DXMatrixIdentity(&world);TransformAndDraw(m_device,v,6,world,m_view,m_projection);}
 void Graphics::DrawCube(float x,float y,float z,float w,float h,float d,D3DCOLOR c){DrawCubeYaw(x,y,z,w,h,d,0,c);}
 void Graphics::DrawCubeYaw(float x,float y,float z,float w,float h,float d,float yaw,D3DCOLOR color)
 {
@@ -105,7 +104,7 @@ void Graphics::DrawSphere(float x,float y,float z,float radius,D3DCOLOR color)
    float ax[4]={(float)cos(p0)*(float)cos(t0),(float)cos(p0)*(float)cos(t1),(float)cos(p1)*(float)cos(t0),(float)cos(p1)*(float)cos(t1)};
    float ay[4]={(float)sin(p0),(float)sin(p0),(float)sin(p1),(float)sin(p1)};
    float az[4]={(float)cos(p0)*(float)sin(t0),(float)cos(p0)*(float)sin(t1),(float)cos(p1)*(float)sin(t0),(float)cos(p1)*(float)sin(t1)};
-   LitVertex tri[6]={{ax[0],ay[0],az[0],color},{ax[2],ay[2],az[2],color},{ax[3],ay[3],az[3],color},{ax[0],ay[0],az[0],color},{ax[3],ay[3],az[3],color},{ax[1],ay[1],az[1],color}};
+   LitVertex tri[6]={{ax[0],ay[0],az[0],1,color},{ax[2],ay[2],az[2],1,color},{ax[3],ay[3],az[3],1,color},{ax[0],ay[0],az[0],1,color},{ax[3],ay[3],az[3],1,color},{ax[1],ay[1],az[1],1,color}};
    for(int k=0;k<6;++k)v[n++]=tri[k];
   }
  }
