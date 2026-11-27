@@ -18,7 +18,7 @@ static CarInput ReadController()
     if(stick>-0.12f&&stick<0.12f)stick=0;
     else if(stick>0)stick=(stick-0.12f)/0.88f;
     else stick=(stick+0.12f)/0.88f;
-    input.steer=-stick;
+    input.steer=stick;
     input.boost=(pad.wButtons&XINPUT_GAMEPAD_B)!=0;
     input.jump=(pad.wButtons&XINPUT_GAMEPAD_A)!=0;
     input.handbrake=(pad.wButtons&XINPUT_GAMEPAD_X)!=0;
