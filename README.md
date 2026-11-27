@@ -26,11 +26,13 @@ An Xbox 360 Rocket League demake prototype using a compact Direct3D renderer and
 - `src/main.cpp` — controller, fixed-step loop, camera and scene.
 - `docs/PHYSICS.txt` — reference values, prototype tuning and limitations.
 
-## Build notes
+## Visual Studio 2010 build
 
-Target: Xbox 360 XDK-style C++ project. Include all source files under `src/` in the build. The project expects the Xbox 360 SDK headers and libraries, including `xtl.h`, `xinput.h` (normally supplied through the XDK headers), `d3d9.h`, and `d3dx9.h`. Add the appropriate Direct3D/D3DX libraries for the installed XDK.
+Open `RocketLeague360.sln` in Visual Studio 2010 and select either **Debug | Xbox 360** or **Release | Xbox 360**. The accompanying `RocketLeague360.vcxproj` lists all source files and headers and is configured to produce `RocketLeague360.xex` in the selected configuration folder.
 
-This source has not yet been compiled against your exact XDK or run on your console. Verify XInput declarations and the Direct3D backend in the target SDK before treating it as a tested build.
+**Important:** this is an Xbox 360 XDK project, not a Win32 desktop project. Visual Studio 2010 must have the Xbox 360 XDK's **Xbox 360 platform integration, compiler, headers and libraries** installed. Installing Visual Studio 2010 by itself is not sufficient. If Visual Studio reports that the Xbox 360 platform/toolset is unavailable, the project files are present but the local XDK build integration is missing; the solution cannot supply that compiler.
+
+This source and project have not yet been compiled against your exact XDK or run on your console. Verify the XDK installation and build before treating the output as tested.
 
 ## Controls
 
