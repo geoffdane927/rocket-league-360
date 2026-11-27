@@ -81,10 +81,10 @@ void Graphics::DrawRect(float x,float y,float w,float h,D3DCOLOR color)
  if(!m_device||!m_sceneOpen)return;
  D3DXMATRIX oldView=m_view,oldProjection=m_projection,identity,ortho;
  D3DXMatrixIdentity(&identity);D3DXMatrixOrthoOffCenterLH(&ortho,0,1280,720,0,-1,1);
- m_device->SetTransform(D3DTS_WORLD,&identity);m_device->SetTransform(D3DTS_VIEW,&identity);m_device->SetTransform(D3DTS_PROJECTION,&ortho);
+ m_device->SetTransform(D3DTS_WORLD,&identity);m_device->SetTransform(D3DTS_VIEW,&identity);m_device->SetTransform(D3DTS_PROJECTION,&ortho);m_device->SetRenderState(D3DRS_ZENABLE,FALSE);m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,TRUE);m_device->SetRenderState(D3DRS_SRCBLEND,D3DBLEND_SRCALPHA);m_device->SetRenderState(D3DRS_DESTBLEND,D3DBLEND_INVSRCALPHA);
  LitVertex v[6]={{x,y,0,color},{x+w,y,0,color},{x+w,y+h,0,color},{x,y,0,color},{x+w,y+h,0,color},{x,y+h,0,color}};
  m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,2,v,sizeof(LitVertex));
- m_device->SetTransform(D3DTS_VIEW,&oldView);m_device->SetTransform(D3DTS_PROJECTION,&oldProjection);
+ m_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);m_device->SetRenderState(D3DRS_ZENABLE,TRUE);m_device->SetTransform(D3DTS_VIEW,&oldView);m_device->SetTransform(D3DTS_PROJECTION,&oldProjection);
 }
 void Graphics::DrawText(const char* text,int x,int y,int scale,D3DCOLOR color)
 {
