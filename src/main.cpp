@@ -1,50 +1,53 @@
 #include "Graphics/Graphics.h"
+#include "Physics/Physics.h"
+#include "World/Arena.h"
+#include <math.h>
 
-// First camera milestone: the car is a plain Octane hitbox-sized prism.
-// Forward is +Z, width is X, and height is Y.
-static const float OCTANE_LENGTH = 118.01f;
-static const float OCTANE_WIDTH  = 84.20f;
-static const float OCTANE_HEIGHT = 36.16f;
+static const float FIXED_DT=1.0f/120.0f;
+static const float PI=3.14159265358979323846f;
+
+static CarInput ReadController()
+{
+    CarInput input;
+    XINPUT_STATE state; ZeroMemory(&state,sizeof(state));
+    if(XInputGetState(0,&state)!=ERROR_SUCCESS)return input;
+    const XINPUT_GAMEPAD& pad=state.Gamepad;
+    input.throttle=(float)pad.bRightTrigger/255.0f-(float)pad.bLeftTrigger/255.0f;
+    float stick=(float)pad.sThumbLX/32767.0f;
+    if(stick>-0.12f&&stick<0.12f)stick=0;
+    else if(stick>0)stick=(stick-0.12f)/0.88f;
+    else stick=(stick+0.12f)/0.88f;
+    input.steer=-stick;
+    input.boost=(pad.wButtons&XINPUT_GAMEPAD_B)!=0;
+    input.jump=(pad.wButtons&XINPUT_GAMEPAD_A)!=0;
+    input.handbrake=(pad.wButtons&XINPUT_GAMEPAD_X)!=0;
+    return input;
+}
 
 int main()
 {
-    Graphics graphics;
-    if (!graphics.Initialize())
-        return -1;
-
-    // The car origin is the centre of its hitbox in this prototype.
-    const float carX = 0.0f;
-    const float carZ = 0.0f;
-    const float carY = OCTANE_HEIGHT * 0.5f;
-
-    for (;;)
+    Graphics graphics;if(!graphics.Initialize())return -1;
+    Physics physics;Arena arena;
+    DWORD last=GetTickCount();float accumulator=0;
+    for(;;)
     {
-        // Third-person chase camera: behind (-Z), above the car, looking
-        // forward and slightly down. Recomputed every frame to follow motion.
-        const D3DXVECTOR3 cameraEye(carX, carY + 92.0f, carZ - 285.0f);
-        const D3DXVECTOR3 cameraTarget(carX, carY + 2.0f, carZ + 35.0f);
-        graphics.SetCamera(cameraEye, cameraTarget,
-                           D3DX_PI * 0.48f, 1.0f, 12000.0f);
+        DWORD now=GetTickCount();float elapsed=(float)(now-last)*0.001f;last=now;
+        if(elapsed>0.1f)elapsed=0.1f;accumulator+=elapsed;
+        CarInput input=ReadController();
+        while(accumulator>=FIXED_DT){physics.Step(FIXED_DT,input);accumulator-=FIXED_DT;}
 
-        graphics.BeginFrame(D3DCOLOR_XRGB(105, 165, 210));
-        graphics.DrawFloor(2048.0f, 4096.0f,
-                           D3DCOLOR_XRGB(35, 112, 68));
-
-        // Field-end markers make the camera's forward direction visible.
-        graphics.DrawCube(-500.0f, 12.0f, 1800.0f,
-                          1000.0f, 24.0f, 12.0f,
-                          D3DCOLOR_XRGB(35, 105, 235));
-        graphics.DrawCube(-500.0f, 12.0f, -1800.0f,
-                          1000.0f, 24.0f, 12.0f,
-                          D3DCOLOR_XRGB(235, 105, 35));
-
-        // Exact Octane hitbox dimensions, rendered as a rectangular prism.
-        graphics.DrawCube(carX, carY, carZ,
-                          OCTANE_WIDTH, OCTANE_HEIGHT, OCTANE_LENGTH,
-                          D3DCOLOR_XRGB(35, 115, 245));
-        graphics.EndFrame();
+        const CarBody& car=physics.GetCar();const BallBody& ball=physics.GetBall();
+        float fx=(float)sin(car.yaw),fz=(float)cos(car.yaw);
+        D3DXVECTOR3 eye(car.position.x-fx*300.0f,car.position.y+145.0f,car.position.z-fz*300.0f);
+        D3DXVECTOR3 target(car.position.x+fx*80.0f,car.position.y+8.0f,car.position.z+fz*80.0f);
+        graphics.SetCamera(eye,target,PI*0.48f,1.0f,18000.0f);
+        graphics.BeginFrame(D3DCOLOR_XRGB(105,165,210));
+        arena.Draw(graphics);
+        graphics.DrawCubeYaw(car.position.x,car.position.y,car.position.z,
+            84.20f,36.16f,118.01f,car.yaw,D3DCOLOR_XRGB(35,115,245));
+        graphics.DrawSphere(ball.position.x,ball.position.y,ball.position.z,
+            91.25f,D3DCOLOR_XRGB(238,238,238));
+        graphics.EndFrame();Sleep(1);
     }
-
-    graphics.Shutdown();
-    return 0;
+    graphics.Shutdown();return 0;
 }
