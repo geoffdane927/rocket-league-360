@@ -2,8 +2,8 @@
 #include <math.h>
 static const float PI=3.14159265358979323846f,GRAVITY=650,CAR_MASS=180,BALL_MASS=30,BALL_RADIUS=91.25f;
 static const float HL=60.2535f,HW=43.3497f,HH=19.32955f,FIELD_X=4096,FIELD_Z=5120,WALL_TOP=2048,GOAL_W=893,GOAL_H=642,GOAL_D=880;
-static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=6000,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;
-static const float BALL_ROLLING_DRAG=0.65f,BALL_AIR_DRAG=0.30f,BALL_WALL_RESTITUTION=0.25f,BALL_FRICTION=0.35f;
+static const float CAR_MAX_SPEED=2300,BALL_MAX_SPEED=3600,BOOST_USE=.333f,BOOST_GROUND=991.6667f,BOOST_AIR=1058.3333f,DRIVE_TORQUE=288000,BRAKE_TORQUE=10500,JUMP_IMPULSE=52500,JUMP_FORCE=262500,BALL_RESTITUTION=.60f;
+static const float BALL_ROLLING_DRAG=0.65f,BALL_AIR_DRAG=1.10f,BALL_WALL_RESTITUTION=0.25f,BALL_FRICTION=0.35f;
 static const float COAST_DECEL=525.0f,BRAKE_DECEL=3500.0f,BOOST_MIN_TIME=.10f,HITBOX_OFFSET_FORWARD=13.8757f,HITBOX_OFFSET_UP=20.755f,CARBALL_RESTITUTION=0.0f,CARBALL_FRICTION=2.0f;
 static float Clamp(float x,float a,float b){return x<a?a:(x>b?b:x);} static float Abs(float x){return (float)fabs(x);} static float Dot(const RLVector3&a,const RLVector3&b){return a.x*b.x+a.y*b.y+a.z*b.z;} static float Len(const RLVector3&v){return (float)sqrt(Dot(v,v));}
 static RLVector3 Add(const RLVector3&a,const RLVector3&b){return RLVector3(a.x+b.x,a.y+b.y,a.z+b.z);} static RLVector3 Sub(const RLVector3&a,const RLVector3&b){return RLVector3(a.x-b.x,a.y-b.y,a.z-b.z);} static RLVector3 Mul(const RLVector3&v,float s){return RLVector3(v.x*s,v.y*s,v.z*s);} static RLVector3 Cross(const RLVector3&a,const RLVector3&b){return RLVector3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);} static RLVector3 Norm(const RLVector3&v){float l=Len(v);return l>.0001f?Mul(v,1/l):RLVector3(0,1,0);}
@@ -233,8 +233,11 @@ void Physics::ResolveCarBall(float dt){
   RLVector3 nAng=Add(Add(Mul(m_car.right,Dot(nTorque,m_car.right)/ix),Mul(m_car.up,Dot(nTorque,m_car.up)/iy)),Mul(m_car.forward,Dot(nTorque,m_car.forward)/iz));
   float rotationalMass=Dot(Cross(nAng,carArm),n);
   float invMass=1/CAR_MASS+1/BALL_MASS+rotationalMass;
-  float j=-(1+CARBALL_RESTITUTION)*closing/invMass;
-  j=Clamp(j,0.0f,Abs(closing)*BALL_MASS*1.25f);
+  // Scale the rigid-body impulse down: this prototype has a simplified car
+  // collision shape, so the full impulse over-transfers momentum to the ball.
+  // Crucially, it remains proportional to the actual contact closing speed.
+  float j=-(1+CARBALL_RESTITUTION)*closing/invMass*0.55f;
+  j=Clamp(j,0.0f,Abs(closing)*BALL_MASS*0.65f);
   RLVector3 tangent=Sub(relativeContactVelocity,Mul(n,closing));
   RLVector3 impulse=Mul(n,j);cv=Sub(cv,Mul(impulse,1/CAR_MASS));bv=Add(bv,Mul(impulse,1/BALL_MASS));
   RLVector3 carTorque=Cross(carArm,Mul(impulse,-1.0f));
@@ -254,5 +257,10 @@ void Physics::ResolveCarBall(float dt){
    m_ball.angularVelocity=Add(m_ball.angularVelocity,Mul(Cross(ballArm,frictionImpulse),1.0f/(.4f*BALL_MASS*BALL_RADIUS*BALL_RADIUS)));Limit(m_ball.angularVelocity,6.0f);
   }
  }
- SetVel(m_car.position,m_car.previousPosition,cv,dt);SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
+ SetVel(m_car.position,m_car.previousPosition,cv,dt);
+ // Apply the ball speed limit after contact impulses as well as during flight.
+ // Previously a collision could exceed the limit for one frame, then the next
+ // integration step snapped it to 6000 uu/s, making hits look nearly identical.
+ Limit(bv,BALL_MAX_SPEED);
+ SetVel(m_ball.position,m_ball.previousPosition,bv,dt);
 }
